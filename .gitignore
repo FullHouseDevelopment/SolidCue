@@ -1,6 +1,5 @@
 node_modules/
 www/
-Stageplay.apk
 SolidCue.apk
 *.apk
 android/.gradle/

@@ -63,7 +63,6 @@ if not exist "%APK%" (
 )
 
 copy /Y "%APK%" "%~dp0SolidCue.apk" >nul
-copy /Y "%APK%" "%~dp0Stageplay.apk" >nul
 echo.
-echo Fertig: %~dp0SolidCue.apk ^(und Stageplay.apk Alias^)
+echo Fertig: %~dp0SolidCue.apk
 pause
