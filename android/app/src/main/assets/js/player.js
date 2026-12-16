@@ -1,3 +1,5 @@
+import { codedError } from "./i18n.js";
+
 export function createPlayer() {
   const audio = new Audio();
   audio.preload = "auto";
@@ -194,7 +196,7 @@ export function createPlayer() {
       };
       const onErr = () => {
         audio.removeEventListener(name, onOk);
-        reject(new Error("Audiodatei konnte nicht geladen werden."));
+        reject(codedError("errorAudioLoad"));
       };
       audio.addEventListener(name, onOk, { once: true });
       audio.addEventListener("error", onErr, { once: true });

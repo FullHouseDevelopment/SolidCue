@@ -3,14 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0d11" />
+    <meta name="theme-color" content="#0a0d0b" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Stageplay" />
-    <title>Stageplay</title>
+    <meta name="apple-mobile-web-app-title" content="SolidCue" />
+    <meta name="description" content="SolidCue – Theatre sound cues on your phone. Reliable audio from tap to stage — on the point." />
+    <title>SolidCue – Theatre Sound Cues</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="stylesheet" href="css/app.css?v=39" />
+    <link rel="stylesheet" href="css/app.css?v=69" />
   </head>
   <body>
     <script>
@@ -25,53 +26,66 @@
         }).catch(function () {});
       })();
     </script>
-    <header class="app-header">
+    <div id="wide-view-overlay" class="wide-view-overlay" hidden>
+      <div class="wide-view-rotate" id="wide-view-rotate"></div>
+    </div>
+
+    <header class="app-header" id="app-header">
       <div class="header-actions">
-        <button class="btn btn-show" id="show-mode" type="button" aria-pressed="false">Showmodus</button>
-        <button class="btn" id="options-toggle" type="button" aria-expanded="false" aria-controls="options-bar">Optionen</button>
-        <button class="btn" id="playlist-toggle" type="button" aria-expanded="false" aria-controls="playlist-bar">Playlist</button>
-        <button class="btn btn-add" id="add-btn" type="button">+ Audio</button>
+        <button class="btn btn-show" id="show-mode" type="button" aria-pressed="false" data-i18n="showMode">Showmodus</button>
+        <button class="btn" id="options-toggle" type="button" aria-expanded="false" aria-controls="options-bar" data-i18n="options">Optionen</button>
+        <button class="btn" id="playlist-toggle" type="button" aria-expanded="false" aria-controls="playlist-bar" data-i18n="playlist">Playlist</button>
+        <button class="btn btn-add" id="add-btn" type="button" data-i18n="addAudio">+ Audio</button>
         <input id="file-input" type="file" accept=".mp3,.wav,.flac,.ogg,audio/*" multiple hidden />
       </div>
-      <p id="status" class="status"><strong id="now-label">Bereit</strong></p>
+      <p id="status" class="status is-collapsed">
+        <strong id="now-label" data-i18n="ready">Bereit</strong>
+        <button type="button" class="status-fold" id="status-fold" hidden aria-expanded="false" aria-controls="now-label">
+          <span class="status-fold-icon" aria-hidden="true"></span>
+        </button>
+      </p>
     </header>
 
-    <section id="options-bar" class="options-bar" hidden aria-label="Globale Optionen">
-      <label class="range-field">Transient: Anstieg (dB)
-        <input id="opt-transient" type="number" min="1" max="18" step="0.5" title="Zahl tippen oder senkrecht ziehen" />
+    <section id="options-bar" class="options-bar" hidden data-i18n-aria="optionsAria" aria-label="Globale Optionen">
+      <label class="range-field lang-field"><span data-i18n="langLabel">Sprache</span>
+        <select id="opt-lang" class="lang-select"></select>
       </label>
-      <label class="range-field">Lautstärke pro Klick (dB)
-        <input id="opt-vol-step" type="number" min="0.5" max="6" step="0.5" title="Zahl tippen oder senkrecht ziehen" />
+      <label class="range-field"><span data-i18n="transient">Transient: Anstieg (dB)</span>
+        <input id="opt-transient" type="number" min="1" max="18" step="0.5" data-i18n-title="numberScrub" title="Zahl tippen oder senkrecht ziehen" />
+      </label>
+      <label class="range-field"><span data-i18n="volumeStep">Lautstärke pro Klick (dB)</span>
+        <input id="opt-vol-step" type="number" min="0.5" max="6" step="0.5" data-i18n-title="numberScrub" title="Zahl tippen oder senkrecht ziehen" />
       </label>
     </section>
 
-    <section id="playlist-bar" class="playlist-bar" hidden aria-label="Playlist speichern">
-      <input id="playlist-name" class="playlist-name" type="text" placeholder="Playlist-Name" />
-      <button class="btn btn-save" id="save-playlist" type="button">Speichern</button>
-      <select id="playlist-select" class="playlist-select" aria-label="Gespeicherte Playlists">
-        <option value="">Gespeicherte Playlists</option>
+    <section id="playlist-bar" class="playlist-bar" hidden data-i18n-aria="playlistAria" aria-label="Playlist speichern">
+      <input id="playlist-name" class="playlist-name" type="text" data-i18n-placeholder="playlistName" placeholder="Playlist-Name" />
+      <button class="btn btn-save" id="save-playlist" type="button" data-i18n="playlistSave">Speichern</button>
+      <select id="playlist-select" class="playlist-select" data-i18n-aria="playlistSaved" aria-label="Gespeicherte Playlists">
+        <option value="" data-i18n="playlistSaved">Gespeicherte Playlists</option>
       </select>
-      <button class="btn" id="load-playlist" type="button">Laden</button>
-      <button class="btn btn-danger" id="delete-playlist" type="button">Löschen</button>
+      <button class="btn" id="load-playlist" type="button" data-i18n="playlistLoad">Laden</button>
+      <button class="btn btn-danger" id="delete-playlist" type="button" data-i18n="playlistDelete">Löschen</button>
     </section>
 
-    <p class="legend">
-      <span><i class="dot dot-playing"></i>läuft</span>
-      <span><i class="dot dot-paused"></i>pause</span>
-      <span><i class="dot dot-last"></i>zuletzt</span>
-    </p>
     <p id="install-hint" class="install-hint" hidden>
-      Einmal zum Homescreen legen, danach offline. Audio bleibt nur auf diesem Handy.
+      <span data-i18n="installHint">Einmal zum Homescreen legen, danach offline. Audio bleibt nur auf diesem Handy.</span>
       <button type="button" id="install-dismiss" class="btn">OK</button>
     </p>
     <p id="error" class="error" role="alert"></p>
     <div class="playlist-shell">
+      <div class="playlist-play-hint" id="playlist-play-hint" hidden aria-hidden="true">
+        <span class="playlist-play-hint-gap" aria-hidden="true"></span>
+        <div class="playlist-play-hint-align">
+          <span class="playlist-play-hint-text" data-i18n="playHoldHint">Hold to restart</span>
+        </div>
+      </div>
       <main id="playlist" class="playlist"></main>
     </div>
 
     <div id="confirm-remove" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-remove-title">
       <div class="dialog-card">
-        <p id="confirm-remove-title" class="dialog-title">Remove track?</p>
+        <p id="confirm-remove-title" class="dialog-title" data-i18n="removeTitle">Track entfernen?</p>
         <div class="dialog-actions">
           <button type="button" class="btn btn-save" id="confirm-yope">Yope</button>
           <button type="button" class="btn btn-nope" id="confirm-nope">Nope</button>
@@ -81,10 +95,21 @@
 
     <div id="loop-max-dialog" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="loop-max-title">
       <div class="dialog-card">
-        <p id="loop-max-title" class="dialog-title">Max. Durchläufe</p>
-        <p class="dialog-hint">0 = unbegrenzt. Danach gilt Dann stop oder Dann weiter.</p>
-        <label class="range-field">Anzahl
-          <input id="loop-max-input" type="number" min="0" max="99" step="1" title="Zahl tippen oder senkrecht ziehen" />
+        <p id="loop-max-title" class="dialog-title" data-i18n="loopTitle">Max. Durchläufe</p>
+        <p class="dialog-hint" data-i18n="loopHint">0 = unbegrenzt. Danach gilt Dann stop oder Dann weiter.</p>
+        <div class="loop-max-presets" role="group" data-i18n-aria="loopPresetAria" aria-label="Schnellwahl">
+          <button type="button" class="btn loop-max-preset" data-loop-preset="4">4×</button>
+          <button type="button" class="btn loop-max-preset" data-loop-preset="8">8×</button>
+          <button type="button" class="btn loop-max-preset" data-loop-preset="16">16×</button>
+        </div>
+        <label class="range-field loop-max-field"><span data-i18n="loopCount">Anzahl</span>
+          <div class="loop-max-stepper">
+            <input id="loop-max-input" type="number" min="0" max="99" step="1" data-i18n-title="numberScrub" title="Zahl tippen oder senkrecht ziehen" />
+            <div class="loop-max-step-btns">
+              <button type="button" class="nudge loop-max-step" id="loop-max-inc" data-i18n-aria="loopStepUp" aria-label="Eins hoch">+</button>
+              <button type="button" class="nudge loop-max-step" id="loop-max-dec" data-i18n-aria="loopStepDown" aria-label="Eins runter">−</button>
+            </div>
+          </div>
         </label>
         <div class="dialog-actions">
           <button type="button" class="btn btn-save" id="loop-max-ok">OK</button>
@@ -93,6 +118,6 @@
       </div>
     </div>
 
-    <script type="module" src="js/app.js?v=39"></script>
+    <script type="module" src="js/app.js?v=68"></script>
   </body>
 </html>

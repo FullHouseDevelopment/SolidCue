@@ -1,6 +1,6 @@
 {
   "appId": "com.stageplay.app",
-  "appName": "Stageplay",
+  "appName": "SolidCue",
   "webDir": "www",
   "server": {
     "androidScheme": "https"

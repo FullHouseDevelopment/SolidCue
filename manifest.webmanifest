@@ -1,12 +1,12 @@
 {
-  "name": "Stageplay",
-  "short_name": "Stageplay",
-  "description": "Live-Audio für Theater",
+  "name": "SolidCue: Theatre Sound Cues",
+  "short_name": "SolidCue",
+  "description": "SolidCue — reliable theatre sound cues from phone to stage",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0d11",
+  "background_color": "#0a0d0b",
   "theme_color": "#0b0d11",
   "icons": [
     {

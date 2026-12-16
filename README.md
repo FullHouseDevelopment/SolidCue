@@ -1,6 +1,6 @@
-# Stageplay
+# SolidCue – Theatre Sound Cues
 
-Live theatre audio · Live-Audio für Theater
+Reliable audio playback from your phone to the stage — on the point · Zuverlässige Audiowiedergabe vom Handy auf die Bühne — auf den Punkt
 
 [English](#english) · [Deutsch](#deutsch)
 
@@ -14,7 +14,7 @@ The app runs in a local browser and as an **Android APK**. For rehearsals and sh
 
 ### Android APK
 
-[**Download Stageplay.apk**](https://github.com/beverton/Stageplayer/releases/latest/download/Stageplay.apk) · [All releases](https://github.com/beverton/Stageplayer/releases/latest)
+[**Download SolidCue.apk**](https://github.com/FullHouseDevelopment/Stageplayer/releases/latest/download/SolidCue.apk) · [All releases](https://github.com/FullHouseDevelopment/Stageplayer/releases/latest) · legacy: [Stageplay.apk](https://github.com/FullHouseDevelopment/Stageplayer/releases/latest/download/Stageplay.apk)
 
 1. Download the APK from the latest GitHub Release and copy it to the phone (USB, Drive, mail).
 2. Open it and install. Android may ask for permission to install from this source.
@@ -26,7 +26,7 @@ To build the APK you need a JDK with `javac` (a JRE is not enough):
 build-apk.bat
 ```
 
-That syncs the web assets, builds debug, and copies the result to `Stageplay.apk` in the project root (the file is not stored in git; each published build is attached to a [GitHub Release](https://github.com/beverton/Stageplayer/releases)).
+That syncs the web assets, builds debug, and copies the result to `SolidCue.apk` (and `Stageplay.apk` alias) in the project root. Published builds are attached to [GitHub Releases](https://github.com/FullHouseDevelopment/Stageplayer/releases) (CI: `.github/workflows/release-apk.yml` on version tags `v*`).
 
 ### Run on a computer
 
@@ -64,7 +64,7 @@ Die App läuft im Browser (lokal) und als **Android-APK**. Für die Probe ist di
 
 ### Android-APK
 
-[**Stageplay.apk herunterladen**](https://github.com/beverton/Stageplayer/releases/latest/download/Stageplay.apk) · [Alle Releases](https://github.com/beverton/Stageplayer/releases/latest)
+[**SolidCue.apk herunterladen**](https://github.com/FullHouseDevelopment/Stageplayer/releases/latest/download/SolidCue.apk) · [Alle Releases](https://github.com/FullHouseDevelopment/Stageplayer/releases/latest)
 
 1. APK vom neuesten GitHub-Release laden und aufs Handy kopieren (USB, Drive, Mail).
 2. Öffnen und installieren. Android fragt ggf. nach der Erlaubnis, Apps aus dieser Quelle zu installieren.
@@ -76,7 +76,7 @@ Zum Erzeugen der APK (JDK mit `javac`, nicht nur JRE):
 build-apk.bat
 ```
 
-Das synchronisiert die Web-Assets, baut Debug und kopiert das Ergebnis nach `Stageplay.apk` im Projektroot (die Datei liegt nicht im Git; veröffentlichte Builds hängen am [GitHub-Release](https://github.com/beverton/Stageplayer/releases)).
+Das synchronisiert die Web-Assets, baut Debug und kopiert nach `SolidCue.apk` (plus `Stageplay.apk`-Alias). Releases über GitHub Actions beim Tag `v*` (siehe `.github/workflows/release-apk.yml`).
 
 ### Am Rechner starten
 

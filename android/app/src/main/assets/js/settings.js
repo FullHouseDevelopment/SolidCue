@@ -1,8 +1,11 @@
+import { detectLocale, normalizeLocale } from "./i18n.js";
+
 const KEY = "stageplay-settings";
 
 const DEFAULTS = {
   transientRiseDb: 4,
   volumeStepDb: 1.5,
+  lang: "de",
 };
 
 let current = { ...DEFAULTS };
@@ -29,6 +32,7 @@ export function loadSettings() {
     current = {
       transientRiseDb: clampRise(raw.transientRiseDb),
       volumeStepDb: clampStep(raw.volumeStepDb),
+      lang: normalizeLocale(raw.lang) || detectLocale(),
     };
   } catch {
     current = { ...DEFAULTS };
@@ -40,6 +44,7 @@ export function saveSettings(patch) {
   current = {
     transientRiseDb: clampRise(patch.transientRiseDb ?? current.transientRiseDb),
     volumeStepDb: clampStep(patch.volumeStepDb ?? current.volumeStepDb),
+    lang: normalizeLocale(patch.lang ?? current.lang) || DEFAULTS.lang,
   };
   localStorage.setItem(KEY, JSON.stringify(current));
   return getSettings();

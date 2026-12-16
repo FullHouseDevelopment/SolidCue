@@ -1,5 +1,7 @@
+import { codedError } from "./i18n.js";
+
 /**
- * Stageplay API contract.
+ * SolidCue API contract.
  * HTML test uses a local adapter. Later replace `createLocalApi` with HTTP.
  *
  * GET    /playlist
@@ -167,7 +169,7 @@ export function createLocalApi(player) {
     async addItems(files) {
       const valid = audioFiles(files);
       if (!valid.length) {
-        throw new Error("Nur mp3, wav, flac oder ogg.");
+        throw codedError("errorAudioType");
       }
       const existing = await api.getPlaylist();
       let order = existing.length ? Math.max(...existing.map((t) => t.order)) + 1 : 0;
@@ -205,7 +207,7 @@ export function createLocalApi(player) {
     async replaceAudio(id, file) {
       const valid = audioFiles([file].filter(Boolean));
       if (!valid.length) {
-        throw new Error("Nur mp3, wav, flac oder ogg.");
+        throw codedError("errorAudioType");
       }
       const next = valid[0];
       if (player.status().currentId === id) player.stop();
@@ -214,7 +216,7 @@ export function createLocalApi(player) {
       const tx = db.transaction(STORE, "readwrite");
       const store = tx.objectStore(STORE);
       const row = await requestOf(store.get(id));
-      if (!row) throw new Error("Track nicht gefunden.");
+      if (!row) throw codedError("errorTrack");
       const previousName = titleFromFilename(row.filename);
       row.filename = next.name;
       row.mime = next.type || "audio/mpeg";
@@ -235,7 +237,7 @@ export function createLocalApi(player) {
       const tx = db.transaction(STORE, "readwrite");
       const store = tx.objectStore(STORE);
       const row = await requestOf(store.get(id));
-      if (!row) throw new Error("Track nicht gefunden.");
+      if (!row) throw codedError("errorTrack");
       if ("cue" in patch) row.cue = String(patch.cue);
       if ("title" in patch) row.title = String(patch.title);
       if ("volume" in patch) row.volume = Math.min(1, Math.max(0, Number(patch.volume)));
@@ -271,7 +273,7 @@ export function createLocalApi(player) {
         (a, b) => a.order - b.order
       );
       const from = rows.findIndex((row) => row.id === id);
-      if (from < 0) throw new Error("Track nicht gefunden.");
+      if (from < 0) throw codedError("errorTrack");
       const target = Math.max(0, Math.min(rows.length - 1, Number(toIndex)));
       if (from === target) return api.getPlaylist();
       const [row] = rows.splice(from, 1);
@@ -308,7 +310,7 @@ export function createLocalApi(player) {
 
     async savePlaylist(name) {
       const trimmed = String(name || "").trim();
-      if (!trimmed) throw new Error("Playlist-Name fehlt.");
+      if (!trimmed) throw codedError("errorPlaylistName");
       const db = await openDb();
       const current = await requestOf(db.transaction(STORE, "readonly").objectStore(STORE).getAll());
       const existing = await requestOf(db.transaction(PLAYLISTS, "readonly").objectStore(PLAYLISTS).getAll());
@@ -329,7 +331,7 @@ export function createLocalApi(player) {
       player.stop();
       const db = await openDb();
       const saved = await requestOf(db.transaction(PLAYLISTS, "readonly").objectStore(PLAYLISTS).get(id));
-      if (!saved) throw new Error("Playlist nicht gefunden.");
+      if (!saved) throw codedError("errorPlaylistMissing");
       const tx = db.transaction(STORE, "readwrite");
       const store = tx.objectStore(STORE);
       const current = await requestOf(store.getAll());
@@ -357,10 +359,10 @@ export function createLocalApi(player) {
       const gen = player.arm(id);
       const items = await api.getPlaylist();
       const track = items.find((item) => item.id === id);
-      if (!track) throw new Error("Track nicht gefunden.");
+      if (!track) throw codedError("errorTrack");
       const blob = await api.getBlob(id);
       if (!player.still(gen)) return player.status();
-      if (!blob) throw new Error("Audiodatei fehlt.");
+      if (!blob) throw codedError("errorAudioMissing");
       await player.play(track, blob, atTime, gen);
       if (!player.still(gen)) return player.status();
       const duration = player.position().duration;

@@ -16,7 +16,7 @@ if %errorlevel%==0 (
   )
 )
 
-echo Stageplay: http://127.0.0.1:8765/
+echo SolidCue: http://127.0.0.1:8765/
 start "" "http://127.0.0.1:8765/"
 %LAUNCH% scripts\serve.py
 if errorlevel 1 pause

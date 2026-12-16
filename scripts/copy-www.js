@@ -17,6 +17,6 @@ fs.mkdirSync(www);
 });
 copy(path.join(root, "css"), path.join(www, "css"));
 copy(path.join(root, "js"), path.join(www, "js"));
-copy(path.join(root, "icons"), path.join(www, "icons"));
+copy(path.join(root, "store", "icons"), path.join(www, "icons"));
 copy(path.join(root, "fonts"), path.join(www, "fonts"));
 console.log("www ready");
