@@ -7,6 +7,14 @@
     "www": "node scripts/copy-www.js",
     "android:sync": "node scripts/copy-www.js && npx cap sync android",
     "android:open": "npm run android:sync && npx cap open android",
-    "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug"
+    "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug",
+    "promo:wav": "node promo/fixtures/generate-demo-wav.mjs",
+    "promo:install": "npm install --prefix tools/promo-capture && npx --prefix tools/promo-capture playwright install chromium",
+    "promo:profile": "node tools/promo-capture/bin/promo-capture.js --setup-profile --config promo/solidcue/show-mode.mjs",
+    "promo:pull": "node scripts/promo-pull-session.js",
+    "promo:shots": "node tools/promo-capture/bin/promo-capture.js --config promo/solidcue/features.mjs",
+    "promo:mockup": "node scripts/sync-mockup-slides.js",
+    "promo:mockup:capture": "node tools/promo-capture/bin/promo-capture.js --config promo/solidcue/mockup-five.mjs && node scripts/sync-mockup-slides.js",
+    "promo:record": "node tools/promo-capture/bin/promo-capture.js --config promo/solidcue/show-mode.mjs"
   }
 }

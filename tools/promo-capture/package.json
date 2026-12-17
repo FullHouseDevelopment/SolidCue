@@ -1,0 +1,16 @@
+{
+  "name": "@studio/promo-capture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Modular Playwright screen recordings for product promos (mobile/desktop)",
+  "type": "module",
+  "bin": {
+    "promo-capture": "./bin/promo-capture.js"
+  },
+  "scripts": {
+    "record": "node ./bin/promo-capture.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.1"
+  }
+}

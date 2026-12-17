@@ -11,7 +11,10 @@ Copy-Item (Join-Path $root "css") (Join-Path $assets "css") -Recurse -Force
 Copy-Item (Join-Path $root "js") (Join-Path $assets "js") -Recurse -Force
 $iconSrc = Join-Path $root "store\icons"
 $iconWeb = Join-Path $root "icons"
-Copy-Item $iconSrc $iconWeb -Recurse -Force
-Copy-Item $iconSrc (Join-Path $assets "icons") -Recurse -Force
+New-Item -ItemType Directory -Force -Path $iconWeb | Out-Null
+Copy-Item (Join-Path $iconSrc "*") $iconWeb -Recurse -Force
+$iconAssets = Join-Path $assets "icons"
+New-Item -ItemType Directory -Force -Path $iconAssets | Out-Null
+Copy-Item (Join-Path $iconSrc "*") $iconAssets -Recurse -Force
 Copy-Item (Join-Path $root "fonts") (Join-Path $assets "fonts") -Recurse -Force
 Write-Output "Android assets updated"

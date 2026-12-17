@@ -1,4 +1,10 @@
+import { neutralVolumeModStorage, volumeModEnabled } from "./audio/modules/modCurve.js";
 import { codedError } from "./i18n.js";
+import {
+  assertCanAddCues,
+  assertCanLoadPlaylist,
+  assertCanSavePlaylist,
+} from "./licensing.js";
 
 /**
  * SolidCue API contract.
@@ -7,7 +13,7 @@ import { codedError } from "./i18n.js";
  * GET    /playlist
  * POST   /playlist/items          { files: File[] }
  * POST   /playlist/items/:id/file { file: File }  keep cue times; clamp out to new duration
- * PATCH  /playlist/items/:id      { cue?, volume?, autoNext?, start?, end?, loop?, loopMax? }
+ * PATCH  /playlist/items/:id      { cue?, cueItalic?, volume?, autoNext?, start?, end?, loop?, loopMax? }
  * POST   /playlist/reorder        { id, toIndex }
  * DELETE /playlist/items/:id
  * GET    /playlists
@@ -88,6 +94,10 @@ function publicTrack(row) {
     filename: row.filename,
     mime: row.mime,
     cue: row.cue ?? "",
+    cueItalic: Boolean(row.cueItalic),
+    volumeMod: volumeModEnabled ? row.volumeMod ?? null : neutralVolumeModStorage(),
+    fxBackground: Boolean(row.fxBackground),
+    fxNormalize: Boolean(row.fxNormalize ?? row.fxLiveNorm),
     title: row.title ?? "",
     volume: row.volume ?? 1,
     autoNext: Boolean(row.autoNext),
@@ -162,8 +172,21 @@ export function createLocalApi(player) {
 
     async getPlaylist() {
       const db = await openDb();
-      const rows = await requestOf(db.transaction(STORE, "readonly").objectStore(STORE).getAll());
-      return (rows || []).sort((a, b) => a.order - b.order).map(publicTrack);
+      const rows = (await requestOf(db.transaction(STORE, "readonly").objectStore(STORE).getAll())) || [];
+      const sorted = rows.sort((a, b) => a.order - b.order);
+      if (!volumeModEnabled) {
+        const dirty = sorted.filter((row) => row.volumeMod != null);
+        if (dirty.length) {
+          const tx = db.transaction(STORE, "readwrite");
+          const store = tx.objectStore(STORE);
+          for (const row of dirty) {
+            row.volumeMod = neutralVolumeModStorage();
+            store.put(row);
+          }
+          await txDone(tx);
+        }
+      }
+      return sorted.map(publicTrack);
     },
 
     async addItems(files) {
@@ -172,6 +195,7 @@ export function createLocalApi(player) {
         throw codedError("errorAudioType");
       }
       const existing = await api.getPlaylist();
+      assertCanAddCues(existing.length, valid.length);
       let order = existing.length ? Math.max(...existing.map((t) => t.order)) + 1 : 0;
       const prepared = [];
       for (const file of valid) {
@@ -182,6 +206,10 @@ export function createLocalApi(player) {
           filename: file.name,
           mime: file.type || "audio/mpeg",
           cue: "",
+          cueItalic: false,
+          volumeMod: null,
+          fxBackground: false,
+          fxNormalize: false,
           title: titleFromFilename(file.name),
           volume: 1,
           autoNext: false,
@@ -239,6 +267,13 @@ export function createLocalApi(player) {
       const row = await requestOf(store.get(id));
       if (!row) throw codedError("errorTrack");
       if ("cue" in patch) row.cue = String(patch.cue);
+      if ("cueItalic" in patch) row.cueItalic = Boolean(patch.cueItalic);
+      if ("volumeMod" in patch) {
+        row.volumeMod = volumeModEnabled ? patch.volumeMod : neutralVolumeModStorage();
+      }
+      if ("fxBackground" in patch) row.fxBackground = Boolean(patch.fxBackground);
+      if ("fxNormalize" in patch) row.fxNormalize = Boolean(patch.fxNormalize);
+      if ("fxLiveNorm" in patch) row.fxNormalize = Boolean(patch.fxLiveNorm);
       if ("title" in patch) row.title = String(patch.title);
       if ("volume" in patch) row.volume = Math.min(1, Math.max(0, Number(patch.volume)));
       if ("autoNext" in patch) row.autoNext = Boolean(patch.autoNext);
@@ -315,6 +350,7 @@ export function createLocalApi(player) {
       const current = await requestOf(db.transaction(STORE, "readonly").objectStore(STORE).getAll());
       const existing = await requestOf(db.transaction(PLAYLISTS, "readonly").objectStore(PLAYLISTS).getAll());
       const match = (existing || []).find((row) => row.name.toLowerCase() === trimmed.toLowerCase());
+      assertCanSavePlaylist((existing || []).length, Boolean(match));
       const record = {
         id: match?.id || newId(),
         name: trimmed,
@@ -332,6 +368,7 @@ export function createLocalApi(player) {
       const db = await openDb();
       const saved = await requestOf(db.transaction(PLAYLISTS, "readonly").objectStore(PLAYLISTS).get(id));
       if (!saved) throw codedError("errorPlaylistMissing");
+      assertCanLoadPlaylist((saved.tracks || []).length);
       const tx = db.transaction(STORE, "readwrite");
       const store = tx.objectStore(STORE);
       const current = await requestOf(store.getAll());
@@ -383,6 +420,18 @@ export function createLocalApi(player) {
 
     liveVolume(id, volume) {
       if (player.status().currentId === id) player.setVolume(volume);
+    },
+
+    liveBackground(id, on) {
+      const onVal = Boolean(on);
+      player.setLiveBackground(id, onVal);
+      return api.updateItem(id, { fxBackground: onVal });
+    },
+
+    liveNormalize(id, on) {
+      const onVal = Boolean(on);
+      player.setLiveNormalize(id, onVal);
+      return api.updateItem(id, { fxNormalize: onVal });
     },
 
     pause(id) {

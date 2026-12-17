@@ -1,4 +1,10 @@
 node_modules/
+tools/promo-capture/node_modules/
+promo/fixtures/demo-cue.wav
+store/promo/*.webm
+store/promo/*.mp4
+promo/solidcue/browser-profile/
+promo/solidcue/session-seed.json
 www/
 SolidCue.apk
 *.apk

@@ -260,7 +260,7 @@ Prima versione: scaletta cue, nessun ritardo — tocca per play, in/out sulla tr
 | Datensicherheit | Keine Daten erhoben / nur lokal auf dem Gerät |
 | Berechtigungen | DND + Dateiauswahl in der Beschreibung erklären |
 | App-Icon | `store/icons/icon-1024.png` hochladen |
-| Screenshots | `store/screenshots/01`–`05` (`05` = Breitansicht/Waveform); `04` = ES |
+| Screenshots | Primary EN: `01`–`03` (`*-en.png`); legacy `01`–`05` de/es; `05` = Breitansicht |
 | Feature-Grafik | 1024×500 — Text aus `promoso.md` (Marke **SolidCue**) |
 
 **Privacy policy URL**  

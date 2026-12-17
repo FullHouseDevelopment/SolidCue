@@ -1,10 +1,26 @@
 import { createPlayer } from "./player.js";
 import { createLocalApi } from "./api.js";
 import { createShowMode } from "./showMode.js";
-import { analyzeBlob, drawWaveform, clearAnalysisCache, getAnalysis } from "./waveform.js";
+import {
+  analyzeBlob,
+  analysisKeyForBlob,
+  drawWaveform,
+  clearAnalysisCache,
+  getAnalysis,
+  invalidateAnalysis,
+} from "./waveform.js";
 import { applyDom, getLocale, LOCALES, setLocale, t } from "./i18n.js";
 import { getSettings, loadSettings, saveSettings } from "./settings.js";
 import { installNumberDrag } from "./numberDrag.js";
+import { bindFitTextField, editableText, scheduleFitText } from "./fitText.js";
+import { bindModCurve } from "./modView.js";
+import {
+  LIMITS,
+  PRODUCT,
+  installLicenseBridge,
+  isPro,
+  openPurchaseFlow,
+} from "./licensing.js";
 
 const player = createPlayer();
 const api = createLocalApi(player);
@@ -38,12 +54,24 @@ const els = {
   wideOverlay: document.getElementById("wide-view-overlay"),
   wideRotate: document.getElementById("wide-view-rotate"),
   playlistPlayHint: document.getElementById("playlist-play-hint"),
+  licenseUpgrade: document.getElementById("license-upgrade"),
+  licenseUpgradeOptions: document.getElementById("license-upgrade-options"),
+  licenseStatus: document.getElementById("license-status"),
+  licenseDialog: document.getElementById("license-dialog"),
+  licenseBuyCta: document.getElementById("license-buy-cta"),
+  licenseBuyClose: document.getElementById("license-buy-close"),
+  licenseBuyLimits: document.getElementById("license-buy-limits"),
+  licenseBuyPitch: document.getElementById("license-buy-pitch"),
+  licensePriceAmount: document.getElementById("license-price-amount"),
+  licensePriceSuffix: document.getElementById("license-price-suffix"),
+  licenseBuyNote: document.getElementById("license-buy-note"),
 };
 
 let tracks = [];
 const openOptions = new Set();
 let wideViewTrackId = null;
 let wideViewHome = null;
+let wideViewMode = "trim";
 let pendingReplaceId = null;
 
 function wideViewRotated() {
@@ -176,6 +204,47 @@ function setPlayLabel(play, track) {
 
 let errorKey = "";
 
+function refreshLicenseDialogCopy() {
+  if (els.licenseBuyPitch) els.licenseBuyPitch.textContent = t("licenseBuyPitch");
+  if (els.licensePriceAmount) els.licensePriceAmount.textContent = PRODUCT.priceEur;
+  if (els.licensePriceSuffix) els.licensePriceSuffix.textContent = t("licenseBuyPriceSuffix");
+  if (els.licenseBuyLimits) {
+    els.licenseBuyLimits.textContent = t("licenseBuyLimits", {
+      playlists: LIMITS.maxSavedPlaylists,
+      cues: LIMITS.maxCuesPerPlaylist,
+    });
+  }
+  if (els.licenseBuyNote) els.licenseBuyNote.textContent = t("licenseBuyNote");
+  if (els.licenseBuyCta) {
+    els.licenseBuyCta.textContent = t("licenseBuyCta", { price: PRODUCT.priceEur });
+  }
+  els.licenseDialog?.querySelectorAll(".license-perks [data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+}
+
+function openLicenseDialog() {
+  if (isPro() || !els.licenseDialog) return;
+  refreshLicenseDialogCopy();
+  els.licenseDialog.hidden = false;
+}
+
+function closeLicenseDialog() {
+  if (els.licenseDialog) els.licenseDialog.hidden = true;
+}
+
+function updateLicenseUi() {
+  const pro = isPro();
+  if (els.licenseUpgrade) els.licenseUpgrade.hidden = pro;
+  if (els.licenseUpgradeOptions) els.licenseUpgradeOptions.hidden = pro;
+  if (els.licenseStatus) {
+    els.licenseStatus.textContent = pro
+      ? t("licenseProActive")
+      : t("licenseFreeTier", { playlists: LIMITS.maxSavedPlaylists, cues: LIMITS.maxCuesPerPlaylist });
+    els.licenseStatus.classList.toggle("is-pro", pro);
+  }
+}
+
 function showError(message, key = "") {
   errorKey = message ? key : "";
   els.error.textContent = message;
@@ -185,7 +254,8 @@ function showError(message, key = "") {
 function showFail(err, fallbackKey) {
   const code = err?.code;
   const key = code ? code : fallbackKey;
-  showError(t(key), key);
+  showError(t(key, err?.vars), key);
+  if (err?.limit) openLicenseDialog();
 }
 
 let confirmWait = null;
@@ -293,7 +363,51 @@ function outPointLabel(track) {
 }
 
 function labelFor(track) {
-  return track.cue.trim() || track.title.trim() || track.filename;
+  return track.title.trim() || track.filename;
+}
+
+function paintFit(root) {
+  scheduleFitText(root ?? els.list, els.now);
+}
+
+/** Decorative quotes are CSS-only when italic; never store them in cue text. */
+function stripOuterCueQuotes(text) {
+  let value = String(text ?? "").trim();
+  const leading = /^[\s"'«»\u201C\u201D\u201E\u201F]+/u;
+  const trailing = /[\s"'«»\u201C\u201D\u201E\u201F]+$/u;
+  for (let i = 0; i < 4; i += 1) {
+    const next = value.replace(leading, "").replace(trailing, "").trim();
+    if (next === value) break;
+    value = next;
+  }
+  return value;
+}
+
+function normalizeCueLines(text) {
+  return String(text ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function cueTextForTrack(track) {
+  const raw = String(track?.cue ?? "");
+  const body = track?.cueItalic ? stripOuterCueQuotes(raw) : raw;
+  return normalizeCueLines(body);
+}
+
+function paintCueStyle(cueInput, toggle, track) {
+  if (!cueInput) return;
+  const wrap = cueInput.closest(".cue-field");
+  const italic = Boolean(track?.cueItalic);
+  wrap?.classList.toggle("is-italic", italic);
+  if (!toggle) return;
+  toggle.classList.toggle("is-on", italic);
+  toggle.setAttribute("aria-pressed", String(italic));
+  toggle.style.fontStyle = italic ? "italic" : "normal";
 }
 
 function formatTime(sec) {
@@ -434,6 +548,9 @@ function bindTimelineRange(track, elsRange) {
   const minLen = 0.1;
   let lastEdge = "start";
   let analysis = null;
+  let loading = false;
+  let waveGen = 0;
+  const hostCard = details.closest(".track");
 
   function durationOf() {
     return track.duration || 0;
@@ -625,23 +742,37 @@ function bindTimelineRange(track, elsRange) {
   });
 
   function paintWave() {
-    if (!analysis) return;
+    if (!analysis?.peaks?.length) return;
     const view = viewOf(track);
     const duration = durationOf() || analysis.duration || 0;
     drawWaveform(wave, analysis.peaks, { start: view.start, end: view.end, duration });
   }
 
-  let loading = false;
   async function ensureWave() {
-    if (analysis || loading) {
+    if (!timelineLive()) return;
+    const blob = await api.getBlob(track.id);
+    if (!blob) return;
+    const key = analysisKeyForBlob(blob);
+    const cached = getAnalysis(track.id);
+    if (cached?.key === key) {
+      analysis = cached;
+      paint(track.start || 0, currentEnd());
       paintWave();
       return;
     }
+    if (analysis?.key !== key) {
+      analysis = null;
+      waveGen += 1;
+      loading = false;
+    }
+    if (loading) return;
+
+    const gen = (waveGen += 1);
     loading = true;
     try {
-      const blob = await api.getBlob(track.id);
-      if (!blob) return;
-      analysis = await analyzeBlob(track.id, blob);
+      const result = await analyzeBlob(track.id, blob);
+      if (gen !== waveGen) return;
+      analysis = result;
       if (!track.duration && analysis.duration) {
         await api.updateItem(track.id, { duration: analysis.duration });
         track.duration = analysis.duration;
@@ -651,16 +782,19 @@ function bindTimelineRange(track, elsRange) {
     } catch {
       /* decode kann bei manchen Formaten scheitern */
     } finally {
-      loading = false;
+      if (gen === waveGen) loading = false;
     }
   }
 
   function timelineLive() {
     return !details.hidden || wideViewTrackId === track.id;
   }
-  if (timelineLive()) ensureWave();
+  hostCard?.addEventListener("solidcue-refresh-wave", () => {
+    void ensureWave();
+  });
+  if (timelineLive()) void ensureWave();
   new MutationObserver(() => {
-    if (timelineLive()) ensureWave();
+    if (timelineLive()) void ensureWave();
   }).observe(details, { attributes: true, attributeFilter: ["hidden"] });
   new ResizeObserver(() => {
     if (!timelineLive()) return;
@@ -888,38 +1022,64 @@ function paintShowButton(status) {
 
 let headerExpanded = false;
 
-const HEADER_ACTIONS_ROW_PX = 52;
+function headerActionButtons(actions) {
+  return [...actions.querySelectorAll(":scope > .btn")];
+}
 
-function measureHeaderNeedsCompact() {
+/** True when action buttons occupy more than one row (narrow header). */
+function headerActionsUsesSecondRow(actions) {
+  if (!actions) return false;
+  const buttons = headerActionButtons(actions);
+  if (buttons.length < 2) return false;
+  const firstTop = buttons[0].offsetTop;
+  return buttons.some((btn) => btn.offsetTop > firstTop + 2);
+}
+
+function measureHeaderLayout() {
   const header = els.appHeader;
-  const label = els.now;
   const actions = els.headerActions;
-  if (!header || !label || !els.status) return false;
+  if (!header) {
+    return { headerActionsWrap: false };
+  }
 
   header.classList.remove("is-compact", "is-header-expanded");
-  els.status.classList.add("is-collapsed");
-  els.status.classList.remove("is-expanded");
 
-  const statusOverflow = label.scrollWidth > label.clientWidth + 1;
-  const actionsWrap = Boolean(actions && actions.getBoundingClientRect().height > HEADER_ACTIONS_ROW_PX);
-  return statusOverflow || actionsWrap;
+  const headerTop = header.querySelector(".header-top");
+  void headerTop?.offsetHeight;
+
+  const logoSize =
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--logo-size")) || 64;
+  const actionsMultiline = headerActionsUsesSecondRow(actions);
+  const headerTopTall = Boolean(headerTop && headerTop.offsetHeight > logoSize + 8);
+  const topWidth = headerTop?.clientWidth ?? 0;
+  const actionsWidth = actions?.offsetWidth ?? 0;
+  const actionsCrowdHeader = topWidth > 0 && actionsWidth / topWidth > 0.52;
+  const headerTopOverflow = Boolean(headerTop && headerTop.scrollWidth > headerTop.clientWidth + 1);
+  const headerActionsWrap =
+    actionsMultiline || headerTopTall || headerTopOverflow || actionsCrowdHeader;
+  return { headerActionsWrap };
 }
 
 function paintHeaderFold() {
   if (!els.appHeader || !els.status || !els.now || !els.statusFold) return;
 
-  const needsCompact = measureHeaderNeedsCompact();
-  const expanded = needsCompact && headerExpanded;
+  const { headerActionsWrap } = measureHeaderLayout();
+  const expanded = headerActionsWrap && headerExpanded;
 
-  els.appHeader.classList.toggle("is-compact", needsCompact);
+  els.appHeader.classList.toggle("is-compact", headerActionsWrap);
   els.appHeader.classList.toggle("is-header-expanded", expanded);
-  els.status.classList.toggle("is-expanded", expanded);
-  els.status.classList.toggle("is-collapsed", !expanded);
-  els.status.classList.toggle("has-overflow", needsCompact);
 
-  els.statusFold.hidden = !needsCompact;
+  els.statusFold.hidden = !headerActionsWrap;
   els.statusFold.setAttribute("aria-expanded", String(expanded));
-  els.statusFold.setAttribute("aria-label", t(expanded ? "statusCollapse" : "statusExpand"));
+  els.statusFold.setAttribute(
+    "aria-label",
+    t(expanded ? "statusCollapse" : "statusExpand"),
+  );
+
+  if (headerActionsWrap && !expanded) {
+    closeGlobalHeaderPanels();
+  }
+  paintFit();
 }
 
 function paintPlaylistPlayHint() {
@@ -927,6 +1087,11 @@ function paintPlaylistPlayHint() {
   const show = tracks.length > 0;
   els.playlistPlayHint.hidden = !show;
   els.playlistPlayHint.setAttribute("aria-hidden", String(!show));
+}
+
+function setStatusText(text) {
+  delete els.now.dataset.fitSource;
+  els.now.textContent = text;
 }
 
 function renderStatus() {
@@ -939,22 +1104,18 @@ function renderStatus() {
   els.status.classList.toggle("is-paused", Boolean(paused));
   els.status.classList.toggle("is-idle", !playing && !paused && Boolean(last));
   if (playing) {
-    els.now.textContent = showPrefix(t("statusPlaying", { label: labelFor(playing) }));
-    requestAnimationFrame(paintHeaderFold);
-    return;
+    setStatusText(showPrefix(t("statusPlaying", { label: labelFor(playing) })));
+  } else if (paused) {
+    setStatusText(showPrefix(t("statusPaused", { label: labelFor(paused) })));
+  } else if (last) {
+    setStatusText(showPrefix(t("statusLast", { label: labelFor(last) })));
+  } else {
+    setStatusText(showMode.isEnabled() ? t("showOn") : t("ready"));
   }
-  if (paused) {
-    els.now.textContent = showPrefix(t("statusPaused", { label: labelFor(paused) }));
-    requestAnimationFrame(paintHeaderFold);
-    return;
-  }
-  if (last) {
-    els.now.textContent = showPrefix(t("statusLast", { label: labelFor(last) }));
-    requestAnimationFrame(paintHeaderFold);
-    return;
-  }
-  els.now.textContent = showMode.isEnabled() ? t("showOn") : t("ready");
-  requestAnimationFrame(paintHeaderFold);
+  requestAnimationFrame(() => {
+    paintHeaderFold();
+    paintFit();
+  });
 }
 
 function trackClass(track) {
@@ -982,6 +1143,13 @@ function syncCard(card, track) {
   if (options) options.setAttribute("aria-expanded", String(opened));
   const filename = card.querySelector(".filename");
   if (filename) filename.textContent = track.filename;
+  const audioKey = `${track.filename}\0${track.duration}`;
+  const prevAudioKey = card.dataset.audioKey;
+  if (prevAudioKey != null && prevAudioKey !== audioKey) {
+    invalidateAnalysis(track.id);
+    card.dispatchEvent(new CustomEvent("solidcue-refresh-wave", { bubbles: false }));
+  }
+  card.dataset.audioKey = audioKey;
   const active = document.activeElement;
   const num = card.querySelector(".track-num");
   if (num) {
@@ -989,9 +1157,19 @@ function syncCard(card, track) {
     num.textContent = String(index + 1);
   }
   const titleInput = card.querySelector(".title");
-  if (titleInput && active !== titleInput) titleInput.value = track.title;
+  if (titleInput && active !== titleInput) {
+    delete titleInput.dataset.fitSource;
+    titleInput.value = track.title;
+  }
   const cue = card.querySelector(".cue");
-  if (cue && active !== cue) cue.value = track.cue;
+  if (cue && active !== cue) {
+    delete cue.dataset.fitSource;
+    cue.value = cueTextForTrack(track);
+  }
+  paintCueStyle(cue, card.querySelector(".cue-italic-toggle"), track);
+  paintFit(card);
+  card.querySelector(".fx-bg")?.classList.toggle("is-on", Boolean(track.fxBackground));
+  card.querySelector(".fx-norm")?.classList.toggle("is-on", Boolean(track.fxNormalize));
   const slider = card.querySelector(".volume input[type='range']");
   if (slider && active !== slider) {
     const db = volToDb(track.volume);
@@ -1101,23 +1279,69 @@ function renderList() {
       const top = document.createElement("div");
       top.className = "track-top";
 
-      const title = document.createElement("input");
+      const title = document.createElement("textarea");
       title.className = "title";
-      title.type = "text";
+      title.rows = 1;
+      title.setAttribute("autocomplete", "off");
+      title.setAttribute("spellcheck", "true");
       title.placeholder = t("titlePh");
       title.value = track.title;
       title.addEventListener("change", async () => {
-        await api.updateItem(track.id, { title: title.value.trim() });
+        const next = editableText(title).trim();
+        delete title.dataset.fitSource;
+        await api.updateItem(track.id, { title: next });
+      });
+      bindFitTextField(title);
+
+      const cueWrap = document.createElement("div");
+      cueWrap.className = "cue-field";
+
+      const cue = document.createElement("textarea");
+      cue.className = "cue";
+      cue.rows = 1;
+      cue.setAttribute("autocomplete", "off");
+      cue.setAttribute("spellcheck", "true");
+      cue.placeholder = t("cuePh");
+      cue.value = cueTextForTrack(track);
+      cue.addEventListener("change", async () => {
+        let next = normalizeCueLines(editableText(cue));
+        if (track.cueItalic) next = stripOuterCueQuotes(next);
+        next = normalizeCueLines(next);
+        delete cue.dataset.fitSource;
+        cue.value = next;
+        await api.updateItem(track.id, { cue: next });
+      });
+      bindFitTextField(cue);
+
+      const cueItalicToggle = document.createElement("button");
+      cueItalicToggle.type = "button";
+      cueItalicToggle.className = "cue-italic-toggle";
+      cueItalicToggle.textContent = "I";
+      cueItalicToggle.setAttribute("aria-label", t("cueItalicAria"));
+      cueItalicToggle.addEventListener("click", async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const next = cueItalicToggle.getAttribute("aria-pressed") !== "true";
+        try {
+          const patch = { cueItalic: next };
+          if (next) {
+            const cleaned = stripOuterCueQuotes(editableText(cue));
+            delete cue.dataset.fitSource;
+            cue.value = cleaned;
+            patch.cue = cleaned;
+          }
+          const updated = await api.updateItem(track.id, patch);
+          track.cueItalic = updated.cueItalic;
+          track.cue = updated.cue;
+          paintCueStyle(cue, cueItalicToggle, updated);
+          paintFit(card);
+        } catch (err) {
+          showFail(err, "errorTrack");
+        }
       });
 
-      const cue = document.createElement("input");
-      cue.className = "cue";
-      cue.type = "text";
-      cue.placeholder = t("cuePh");
-      cue.value = track.cue;
-      cue.addEventListener("change", async () => {
-        await api.updateItem(track.id, { cue: cue.value });
-      });
+      cueWrap.append(cue, cueItalicToggle);
+      paintCueStyle(cue, cueItalicToggle, track);
 
       const options = document.createElement("button");
       options.className = "btn-options";
@@ -1224,7 +1448,61 @@ function renderList() {
         await api.updateItem(track.id, { autoNext: next });
       });
 
-      controls.append(volumeWrap);
+      const fxBlock = document.createElement("div");
+      fxBlock.className = "track-fx";
+      const fxHintRow = document.createElement("div");
+      fxHintRow.className = "track-fx-hint-row";
+      const fxHintLeft = document.createElement("p");
+      fxHintLeft.className = "track-fx-hint track-fx-hint--left";
+      fxHintLeft.textContent = t("fxHint");
+      const fxHintRight = document.createElement("p");
+      fxHintRight.className = "track-fx-hint track-fx-hint--right";
+      fxHintRight.textContent = t("fxHintMore");
+      fxHintRow.append(fxHintLeft, fxHintRight);
+      const fxRow = document.createElement("div");
+      fxRow.className = "track-fx-row";
+      const normalizeBtn = nudgeButton(t("fxNormalize"), t("fxNormalizeAria"));
+      normalizeBtn.classList.add("fx-norm");
+      const bgBtn = nudgeButton(t("fxBackground"), t("fxBackgroundAria"));
+      bgBtn.classList.add("fx-bg");
+      const modBtn = nudgeButton(t("fxMod"), t("fxModAria"));
+      modBtn.disabled = true;
+      modBtn.classList.add("is-soon");
+      modBtn.title = t("fxSoon");
+      const fxSoonBtn = nudgeButton(t("fxFx"), t("fxFxAria"));
+      fxSoonBtn.disabled = true;
+      fxSoonBtn.classList.add("is-soon");
+      fxSoonBtn.title = t("fxSoon");
+      if (track.fxNormalize) normalizeBtn.classList.add("is-on");
+      if (track.fxBackground) bgBtn.classList.add("is-on");
+      normalizeBtn.addEventListener("click", async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const next = !normalizeBtn.classList.contains("is-on");
+        try {
+          await api.liveNormalize(track.id, next);
+          track.fxNormalize = next;
+          normalizeBtn.classList.toggle("is-on", next);
+        } catch (err) {
+          showFail(err, "errorTrack");
+        }
+      });
+      bgBtn.addEventListener("click", async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const next = !bgBtn.classList.contains("is-on");
+        try {
+          await api.liveBackground(track.id, next);
+          track.fxBackground = next;
+          bgBtn.classList.toggle("is-on", next);
+        } catch (err) {
+          showFail(err, "errorTrack");
+        }
+      });
+      fxRow.append(normalizeBtn, bgBtn, modBtn, fxSoonBtn);
+      fxBlock.append(fxHintRow, fxRow);
+
+      controls.append(volumeWrap, fxBlock);
 
       const rangeRow = document.createElement("div");
       rangeRow.className = "range-row";
@@ -1371,7 +1649,11 @@ function renderList() {
         event.preventDefault();
         event.stopPropagation();
         if (wideViewTrackId === track.id) exitWideView();
-        else enterWideView(track.id);
+        else {
+          wideViewMode = "trim";
+          setModView(false);
+          enterWideView(track.id);
+        }
       });
       timelineRow.append(fitBtn, snapPrev, trackBar, snapNext, zoomInBtn, zoomOutBtn, wideToggle);
       const meta = document.createElement("div");
@@ -1401,6 +1683,13 @@ function renderList() {
         zoomInBtn,
         zoomOutBtn,
         details,
+      });
+
+      timeline._modCtrl = bindModCurve(timeline, track, {
+        onChange: async (points) => {
+          track.volumeMod = { points };
+          await api.updateItem(track.id, { volumeMod: { points } });
+        },
       });
 
       const transport = document.createElement("div");
@@ -1436,7 +1725,7 @@ function renderList() {
         () => api.status().playingId === track.id,
       );
 
-      transport.append(play, cue);
+      transport.append(play, cueWrap);
       details.append(fileRow, timeline, rangeRow, controls, modeBlock, fadeRow);
       body.append(top, transport, details);
       card.append(handle, body);
@@ -1447,6 +1736,7 @@ function renderList() {
   );
   restoreWideViewDom();
   paintPlaylistPlayHint();
+  paintFit();
 }
 
 let listKey = "";
@@ -1501,6 +1791,7 @@ els.file.addEventListener("change", async () => {
     if (pendingReplaceId) {
       const id = pendingReplaceId;
       pendingReplaceId = null;
+      invalidateAnalysis(id);
       await api.replaceAudio(id, els.file.files[0]);
     } else {
       await api.addItems(els.file.files);
@@ -1516,6 +1807,15 @@ function setPanel(toggle, bar, open) {
   bar.hidden = !open;
   toggle.setAttribute("aria-expanded", String(open));
   toggle.classList.toggle("is-open", open);
+}
+
+function closeGlobalHeaderPanels() {
+  if (els.playlistToggle && els.playlistBar) {
+    setPanel(els.playlistToggle, els.playlistBar, false);
+  }
+  if (els.optionsToggle && els.optionsBar) {
+    setPanel(els.optionsToggle, els.optionsBar, false);
+  }
 }
 
 function cardForTrackId(trackId) {
@@ -1590,6 +1890,28 @@ function restoreWideViewDom() {
   paintWideView();
 }
 
+function setModView(active) {
+  document.body.classList.toggle("is-mod-view", active);
+  wideViewMode = active ? "mod" : "trim";
+  const wideTimeline = els.wideRotate?.querySelector(".timeline");
+  wideTimeline?._modCtrl?.show(active);
+  if (!active && wideViewTrackId) {
+    cardForTrackId(wideViewTrackId)?.querySelector(".timeline")?._modCtrl?.show(false);
+  }
+}
+
+function enterModView(trackId) {
+  const card = cardForTrackId(trackId);
+  if (!card) return;
+  wideViewMode = "mod";
+  openTrackDetails(card, trackId, true);
+  if (wideViewTrackId !== trackId) enterWideView(trackId);
+  document.body.classList.add("is-mod-view");
+  const timeline =
+    els.wideRotate?.querySelector(".timeline") || card.querySelector(".timeline");
+  timeline?._modCtrl?.show(true);
+}
+
 function enterWideView(trackId) {
   const card = cardForTrackId(trackId);
   const timeline = card?.querySelector(".timeline");
@@ -1599,14 +1921,17 @@ function enterWideView(trackId) {
   setPanel(els.optionsToggle, els.optionsBar, false);
   wideViewTrackId = trackId;
   mountWideTimeline(card, timeline);
+  if (wideViewMode === "mod") timeline._modCtrl?.show(true);
   paintWideView();
 }
 
 function exitWideView() {
   if (!wideViewTrackId) return;
+  setModView(false);
   unmountWideTimeline();
   wideViewTrackId = null;
   wideViewHome = null;
+  wideViewMode = "trim";
   paintWideView();
 }
 
@@ -1646,6 +1971,7 @@ function refreshLanguage() {
   paintWideView();
   if (shell) shell.scrollTop = scrollTop;
   fillPlaylists(els.playlistSelect.value);
+  refreshLicenseDialogCopy();
   if (errorKey) showError(t(errorKey), errorKey);
 }
 
@@ -1662,6 +1988,9 @@ function persistOptions() {
   });
   fillOptions();
   clearAnalysisCache();
+  document.querySelectorAll(".track").forEach((card) => {
+    card.dispatchEvent(new CustomEvent("solidcue-refresh-wave", { bubbles: false }));
+  });
   reload();
 }
 
@@ -1682,6 +2011,8 @@ if (els.appHeader) {
   headerResize.observe(els.appHeader);
   if (els.headerActions) headerResize.observe(els.headerActions);
 }
+
+window.addEventListener("resize", () => paintFit());
 
 els.showMode?.addEventListener("click", async () => {
   const status = await showMode.setEnabled(!showMode.isEnabled());
@@ -1761,9 +2092,24 @@ api.subscribe(() => {
   reload();
 });
 
+for (const btn of [els.licenseUpgrade, els.licenseUpgradeOptions]) {
+  btn?.addEventListener("click", () => openLicenseDialog());
+}
+els.licenseBuyCta?.addEventListener("click", () => {
+  openPurchaseFlow();
+  closeLicenseDialog();
+});
+els.licenseBuyClose?.addEventListener("click", () => closeLicenseDialog());
+
 loadSettings();
 setLocale(getSettings().lang);
+installLicenseBridge();
 applyDom();
+updateLicenseUi();
+window.addEventListener("solidcue-license-changed", () => {
+  updateLicenseUi();
+  showError("");
+});
 fillLanguages();
 installNumberDrag();
 fillOptions();

@@ -1,3 +1,13 @@
+import {
+  BG_FADE_IN_SEC,
+  BG_FADE_OUT_SEC,
+  createBackgroundBedChain,
+} from "./audio/live/backgroundChain.js";
+import {
+  NORM_ENVELOPE_SEC,
+  createNormalizeChain,
+} from "./audio/live/normalizeChain.js";
+import { sampleVolumeMod, volumeModEnabled } from "./audio/modules/modCurve.js";
 import { codedError } from "./i18n.js";
 
 export function createPlayer() {
@@ -12,6 +22,8 @@ export function createPlayer() {
   let finishing = false;
   let trackVolume = 1;
   let envelope = 1;
+  let modGain = 1;
+  let volumeModPoints = null;
   let fading = null;
   let fadeFrom = 1;
   let fadeTo = 1;
@@ -27,6 +39,10 @@ export function createPlayer() {
   let analyser = null;
   let meterBuf = null;
   let graphFailed = false;
+  let normChain = null;
+  let backgroundBed = null;
+  let liveNormOn = false;
+  let liveBackgroundOn = false;
   let meterDb = METER_FLOOR;
   let holdDb = METER_FLOOR;
   let holdUntil = 0;
@@ -70,12 +86,30 @@ export function createPlayer() {
       fadeOut: Math.max(0, Number(track.fadeOut) || 0),
     };
     trackVolume = Math.min(1, Math.max(0, Number(track.volume) || 0));
+    volumeModPoints =
+      volumeModEnabled && track.volumeMod?.points?.length ? track.volumeMod.points : null;
+  }
+
+  function refreshModGain() {
+    if (!volumeModPoints || !activeId) {
+      modGain = 1;
+      return;
+    }
+    const { start, end } = bounds();
+    const span = end - start;
+    if (span <= 0) {
+      modGain = 1;
+      return;
+    }
+    const t01 = (audio.currentTime - start) / span;
+    modGain = sampleVolumeMod(volumeModPoints, t01);
   }
 
   let playsDone = 0;
 
   function applyOutput() {
-    audio.volume = Math.min(1, Math.max(0, trackVolume * envelope));
+    refreshModGain();
+    audio.volume = Math.min(1, Math.max(0, trackVolume * envelope * modGain));
   }
 
   function fadeTime(seconds) {
@@ -203,18 +237,32 @@ export function createPlayer() {
     });
   }
 
+  function syncLiveFxToTrack(track) {
+    if (!audioCtx || graphFailed || !backgroundBed || !normChain) return;
+    liveBackgroundOn = Boolean(track?.fxBackground);
+    liveNormOn = Boolean(track?.fxNormalize);
+    const t = audioCtx.currentTime;
+    backgroundBed.setMix(liveBackgroundOn ? 1 : 0, liveBackgroundOn ? BG_FADE_IN_SEC : BG_FADE_OUT_SEC, t);
+    normChain.setEnvelope(liveNormOn, NORM_ENVELOPE_SEC, t);
+  }
+
   async function ensureMeter() {
     if (graphFailed) return;
     try {
       if (!audioCtx) {
         audioCtx = new AudioContext();
         const source = audioCtx.createMediaElementSource(audio);
+        // Meter + waveform peaks always reflect the stored file (pre-FX tap).
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 2048;
         analyser.smoothingTimeConstant = 0;
         meterBuf = new Float32Array(analyser.fftSize);
+        normChain = createNormalizeChain(audioCtx);
+        backgroundBed = createBackgroundBedChain(audioCtx);
         source.connect(analyser);
-        analyser.connect(audioCtx.destination);
+        analyser.connect(normChain.input);
+        normChain.output.connect(backgroundBed.input);
+        backgroundBed.output.connect(audioCtx.destination);
       }
       if (audioCtx.state === "suspended") await audioCtx.resume();
     } catch {
@@ -236,6 +284,7 @@ export function createPlayer() {
 
   audio.addEventListener("timeupdate", () => {
     if (!wantPlay || !activeId || finishing) return;
+    applyOutput();
     const { start, end } = bounds();
     if (audio.currentTime < start) {
       audio.currentTime = start;
@@ -300,6 +349,7 @@ export function createPlayer() {
       if (!isCurrent(gen)) return;
       applyRange(track);
       await ensureMeter();
+      syncLiveFxToTrack(track);
       if (!isCurrent(gen)) {
         audio.pause();
         return;
@@ -403,9 +453,37 @@ export function createPlayer() {
     updateActive(track) {
       if (activeId !== track.id) return;
       applyRange(track);
+      syncLiveFxToTrack(track);
       applyOutput();
       const { start, end } = bounds();
       if (audio.currentTime < start || audio.currentTime >= end) seekToStart();
+    },
+
+    setLiveBackground(id, on, options = {}) {
+      if (activeId !== id || graphFailed || !backgroundBed || !audioCtx) return false;
+      liveBackgroundOn = Boolean(on);
+      const fadeIn = options.fadeInSec ?? BG_FADE_IN_SEC;
+      const fadeOut = options.fadeOutSec ?? BG_FADE_OUT_SEC;
+      backgroundBed.setMix(
+        liveBackgroundOn ? 1 : 0,
+        liveBackgroundOn ? fadeIn : fadeOut,
+        audioCtx.currentTime,
+      );
+      notify();
+      return true;
+    },
+
+    setLiveNormalize(id, on) {
+      if (activeId !== id || graphFailed || !normChain || !audioCtx) return false;
+      liveNormOn = Boolean(on);
+      normChain.setEnvelope(liveNormOn, NORM_ENVELOPE_SEC);
+      notify();
+      return true;
+    },
+
+    liveFxState(id) {
+      if (activeId !== id) return { background: false, normalize: false };
+      return { background: liveBackgroundOn, normalize: liveNormOn };
     },
 
     seek(time) {

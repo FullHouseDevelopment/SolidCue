@@ -1,0 +1,37 @@
+{
+  "aspect": "~437:819",
+  "note": "Manual browser snapshots (store/screenshots/manual/) — same framing as PP, not Playwright crop.",
+  "intervalMs": 2800,
+  "slides": [
+    {
+      "file": "slides/01-cue-list.png",
+      "websiteFile": "01-cue-list.png",
+      "manual": "01-cue-list.png",
+      "label": "Cue list"
+    },
+    {
+      "file": "slides/02-waveform.png",
+      "websiteFile": "02-waveform.png",
+      "manual": "02-waveform.png",
+      "label": "Waveform & In/Out"
+    },
+    {
+      "file": "slides/03-showmode.png",
+      "websiteFile": "03-showmode.png",
+      "manual": "03-showmode.png",
+      "label": "Show mode"
+    },
+    {
+      "file": "slides/04-playing.png",
+      "websiteFile": "04-playing.png",
+      "manual": "04-playing.png",
+      "label": "Playing"
+    },
+    {
+      "file": "slides/05-paused.png",
+      "websiteFile": "05-paused.png",
+      "manual": "05-paused.png",
+      "label": "Paused"
+    }
+  ]
+}

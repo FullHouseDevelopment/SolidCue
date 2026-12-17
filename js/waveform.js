@@ -163,9 +163,17 @@ export function getAnalysis(id) {
   return cache.get(id) || null;
 }
 
+export function analysisKeyForBlob(blob, riseDb = getSettings().transientRiseDb) {
+  return `${blob.size}:${blob.type || ""}:${blob.name || ""}:${riseDb}:hf1`;
+}
+
+export function invalidateAnalysis(id) {
+  cache.delete(id);
+}
+
 export function analyzeBlob(id, blob) {
   const riseDb = getSettings().transientRiseDb;
-  const key = `${blob.size}:${blob.type || ""}:${blob.name || ""}:${riseDb}:hf1`;
+  const key = analysisKeyForBlob(blob, riseDb);
   const hit = cache.get(id);
   if (hit?.key === key) return Promise.resolve(hit);
   return blob.arrayBuffer().then((bytes) => {

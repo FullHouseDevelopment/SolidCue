@@ -88,6 +88,22 @@ SolidCue, theater, stage, cue, sound cues, stage audio player, live performance,
 
 ---
 
+## Monetisation (Google Play)
+
+| Tier | Limits | Price |
+|------|--------|--------|
+| **Free** | **2** saved playlists, **6** cues per playlist (all playback features in free tier) | €0 |
+| **Pro (lifetime)** | Unlimited playlists & cues | **€12,99** once, no subscription |
+
+- **Play product ID (planned):** `unlimited_lifetime` (one-time INAPP)
+- **US listing:** local equivalent ~**$12.99** (Play auto-converts)
+- License tied to buyer’s **Google Play account** (same model as Audio Cues)
+- UI: show limit when adding playlist **#3** or cue **#7** in a playlist — no countdown during playback
+
+**In app:** limits in `js/licensing.js` + buy dialog; payment bridge → [`licensing-integration.md`](./licensing-integration.md).
+
+---
+
 ## Icon / Logo
 
 - **Master:** `store/icons/icon-1024.png` (Play / App Store), `icon-512.png`, `icon-192.png`

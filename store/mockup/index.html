@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SolidCue — Phone mockup</title>
+    <style>
+      :root {
+        --bg: #0a0d0b;
+        --frame: #141a19;
+        --line: #2a3834;
+        --accent: #2ad1a3;
+        --text: #f3f5f8;
+        --muted: #88968f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        font-family: system-ui, sans-serif;
+        color: var(--text);
+        background: radial-gradient(ellipse 100% 60% at 50% 0%, #122018 0%, var(--bg) 55%);
+      }
+
+      .wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+        max-width: min(420px, 100%);
+      }
+
+      .phone {
+        width: min(320px, 88vw);
+        aspect-ratio: 9 / 19.5;
+        padding: 12px;
+        border-radius: 36px;
+        background: linear-gradient(165deg, #1e2824 0%, var(--frame) 40%, #0d1210 100%);
+        border: 1px solid var(--line);
+        box-shadow:
+          0 24px 64px rgba(0, 0, 0, 0.55),
+          inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        position: relative;
+      }
+
+      .phone::before {
+        content: "";
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 28%;
+        height: 22px;
+        border-radius: 12px;
+        background: #050706;
+        z-index: 2;
+      }
+
+      .screen {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 26px;
+        overflow: hidden;
+        background: #000;
+      }
+
+      .screen {
+        aspect-ratio: 9 / 16;
+      }
+
+      .screen img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #0a0a0c;
+        object-position: top center;
+        opacity: 0;
+        transition: opacity 0.85s ease;
+      }
+
+      .screen img.is-active {
+        opacity: 1;
+        z-index: 1;
+      }
+
+      .dots {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+      }
+
+      .dots button {
+        width: 8px;
+        height: 8px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: var(--line);
+        cursor: pointer;
+        transition: background 0.2s, transform 0.2s;
+      }
+
+      .dots button[aria-current="true"] {
+        background: var(--accent);
+        transform: scale(1.2);
+      }
+
+      .caption {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--muted);
+        text-align: center;
+        min-height: 1.4em;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .screen img {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="phone" aria-label="SolidCue app screens">
+        <div class="screen" id="screen" aria-live="polite"></div>
+      </div>
+      <p class="caption" id="caption"></p>
+      <div class="dots" id="dots" role="tablist" aria-label="Screens"></div>
+    </div>
+    <script>
+      (async function () {
+        const meta = await fetch("mockup-slides.json").then((r) => r.json());
+        const slides = meta.slides || [];
+        const screen = document.getElementById("screen");
+        const caption = document.getElementById("caption");
+        const dots = document.getElementById("dots");
+        const intervalMs = meta.intervalMs || 2800;
+        let index = 0;
+        let timer;
+
+        slides.forEach((s, i) => {
+          const img = document.createElement("img");
+          img.src = s.file;
+          img.alt = s.label || "";
+          img.decoding = "async";
+          if (i === 0) img.classList.add("is-active");
+          screen.appendChild(img);
+
+          const dot = document.createElement("button");
+          dot.type = "button";
+          dot.role = "tab";
+          dot.setAttribute("aria-label", s.label || "Slide " + (i + 1));
+          dot.addEventListener("click", () => go(i, true));
+          dots.appendChild(dot);
+        });
+
+        const imgs = [...screen.querySelectorAll("img")];
+        const dotBtns = [...dots.querySelectorAll("button")];
+
+        function go(i, user) {
+          index = (i + slides.length) % slides.length;
+          imgs.forEach((img, j) => img.classList.toggle("is-active", j === index));
+          dotBtns.forEach((b, j) => b.setAttribute("aria-current", j === index ? "true" : "false"));
+          caption.textContent = slides[index].label || "";
+          if (user) restart();
+        }
+
+        function restart() {
+          clearInterval(timer);
+          if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          timer = setInterval(() => go(index + 1), intervalMs);
+        }
+
+        go(0);
+        restart();
+      })();
+    </script>
+  </body>
+</html>

@@ -4,10 +4,21 @@
 
 | File | Role |
 |------|------|
-| `icon-192.png` | PWA / Apple touch (deployed) |
-| `icon-512.png` | PWA maskable (deployed) |
-| `solidcue-icon-concept-a-monogram-sc.jpg` | Sketch A — SC monogram |
-| `solidcue-icon-concept-b-play-dot.jpg` | Sketch B — play + cue dot |
-| `solidcue-icon-concept-c-spotlight-cue.jpg` | Sketch C — spotlight + bar |
+| `icon-1024.png` | **Play Store / App Store** high-res upload |
+| `icon-512.png` | PWA maskable, Play listing icon |
+| `icon-192.png` | PWA / Apple touch |
+| `solidq-icon-q-green-v3-waves-no-spotlight.jpg` | **Current** production — green Q, white SOLID, waves, flat dark bg |
+| `solidq-icon-q-green-solid-toplight-v3-waves.jpg` | Same with subtle top spotlight |
+| `solidq-icon-q-solid-toplight-v3-waves.jpg` | White Q + waves + light |
+| `solidq-icon-q-solid-toplight-v3-slight-green.jpg` | v3, barely green top light |
+| `solidq-icon-q-solid-toplight-v3-large.jpg` | Base v3 (white spotlight) |
+| `solidq-icon-q-solid-toplight-v4-large-green.jpg` | Superseded (stronger green) |
+| Older sketches | `solidcue-icon-concept-*.jpg` |
 
-After final art: replace `icon-192.png` / `icon-512.png` here, run `scripts/sync-android-assets.ps1` (and Capacitor `npm run www` if used). Update Android `mipmap-*` launcher from the same master (1024×1024).
+After art changes: export PNGs here, run:
+
+```bat
+scripts\sync-android-assets.ps1
+```
+
+Android **launcher** mipmaps (`mipmap-*/ic_launcher.png`) are generated from `icon-1024.png` — re-run the resize script in repo history or `py -3` resize from 1024 to 48/72/96/144/192 when updating.

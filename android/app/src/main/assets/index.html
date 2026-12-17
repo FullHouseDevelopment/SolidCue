@@ -11,7 +11,12 @@
     <title>SolidCue – Theatre Sound Cues</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
-    <link rel="stylesheet" href="css/app.css?v=69" />
+    <link rel="stylesheet" href="css/app.css?v=94" />
+    <script>
+      if (/StageplayWebView/.test(navigator.userAgent)) {
+        document.documentElement.classList.add("is-native-shell");
+      }
+    </script>
   </head>
   <body>
     <script>
@@ -31,19 +36,25 @@
     </div>
 
     <header class="app-header" id="app-header">
-      <div class="header-actions">
-        <button class="btn btn-show" id="show-mode" type="button" aria-pressed="false" data-i18n="showMode">Showmodus</button>
-        <button class="btn" id="options-toggle" type="button" aria-expanded="false" aria-controls="options-bar" data-i18n="options">Optionen</button>
-        <button class="btn" id="playlist-toggle" type="button" aria-expanded="false" aria-controls="playlist-bar" data-i18n="playlist">Playlist</button>
-        <button class="btn btn-add" id="add-btn" type="button" data-i18n="addAudio">+ Audio</button>
-        <input id="file-input" type="file" accept=".mp3,.wav,.flac,.ogg,audio/*" multiple hidden />
+      <div class="header-top">
+        <p class="app-brand">
+          <img class="app-logo" src="icons/icon-512.png?v=solidcue" width="64" height="64" alt="SolidCue" decoding="async" />
+        </p>
+        <p id="status" class="status is-collapsed">
+          <strong id="now-label" data-i18n="ready">Bereit</strong>
+          <button type="button" class="status-fold" id="status-fold" hidden aria-expanded="false" aria-controls="now-label">
+            <span class="status-fold-icon" aria-hidden="true"></span>
+          </button>
+        </p>
+        <div class="header-actions">
+          <button class="btn btn-show" id="show-mode" type="button" aria-pressed="false" data-i18n="showMode">Showmodus</button>
+          <button class="btn" id="options-toggle" type="button" aria-expanded="false" aria-controls="options-bar" data-i18n="options">Optionen</button>
+          <button class="btn" id="playlist-toggle" type="button" aria-expanded="false" aria-controls="playlist-bar" data-i18n="playlist">Playlist</button>
+          <button class="btn btn-license" id="license-upgrade" type="button" hidden data-i18n="licenseUpgrade">Pro freischalten</button>
+          <button class="btn btn-add" id="add-btn" type="button" data-i18n="addAudio">+ Audio</button>
+          <input id="file-input" type="file" accept=".mp3,.wav,.flac,.ogg,audio/*" multiple hidden />
+        </div>
       </div>
-      <p id="status" class="status is-collapsed">
-        <strong id="now-label" data-i18n="ready">Bereit</strong>
-        <button type="button" class="status-fold" id="status-fold" hidden aria-expanded="false" aria-controls="now-label">
-          <span class="status-fold-icon" aria-hidden="true"></span>
-        </button>
-      </p>
     </header>
 
     <section id="options-bar" class="options-bar" hidden data-i18n-aria="optionsAria" aria-label="Globale Optionen">
@@ -56,6 +67,8 @@
       <label class="range-field"><span data-i18n="volumeStep">Lautstärke pro Klick (dB)</span>
         <input id="opt-vol-step" type="number" min="0.5" max="6" step="0.5" data-i18n-title="numberScrub" title="Zahl tippen oder senkrecht ziehen" />
       </label>
+      <p id="license-status" class="license-status"></p>
+      <button class="btn btn-save license-buy-inline" id="license-upgrade-options" type="button" hidden data-i18n="licenseUpgrade">Pro freischalten</button>
     </section>
 
     <section id="playlist-bar" class="playlist-bar" hidden data-i18n-aria="playlistAria" aria-label="Playlist speichern">
@@ -93,6 +106,31 @@
       </div>
     </div>
 
+    <div id="license-dialog" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="license-buy-title">
+      <div class="dialog-card dialog-card-license">
+        <p id="license-buy-title" class="dialog-title license-buy-title" data-i18n="licenseBuyTitle">SolidCue Pro</p>
+        <p id="license-buy-pitch" class="license-buy-pitch"></p>
+        <div class="license-price-hero" aria-label="Preis">
+          <div class="license-price-amount-wrap">
+            <span id="license-price-amount" class="license-price-amount">12,99</span>
+            <span class="license-price-currency">€</span>
+          </div>
+          <p id="license-price-suffix" class="license-price-suffix"></p>
+        </div>
+        <ul class="license-perks">
+          <li data-i18n="licensePerkPlaylists">Unbegrenzte Playlists</li>
+          <li data-i18n="licensePerkCues">Unbegrenzte Cues</li>
+          <li data-i18n="licensePerkLifetime">Einmal zahlen — für immer</li>
+        </ul>
+        <p class="license-free-tier" id="license-buy-limits"></p>
+        <p class="license-buy-note" id="license-buy-note"></p>
+        <div class="dialog-actions license-dialog-actions">
+          <button type="button" class="btn btn-save license-buy-cta" id="license-buy-cta"></button>
+          <button type="button" class="btn btn-nope" id="license-buy-close" data-i18n="licenseBuyClose">Später</button>
+        </div>
+      </div>
+    </div>
+
     <div id="loop-max-dialog" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="loop-max-title">
       <div class="dialog-card">
         <p id="loop-max-title" class="dialog-title" data-i18n="loopTitle">Max. Durchläufe</p>
@@ -118,6 +156,6 @@
       </div>
     </div>
 
-    <script type="module" src="js/app.js?v=68"></script>
+    <script type="module" src="js/app.js?v=96"></script>
   </body>
 </html>
