@@ -23,8 +23,14 @@ export function createBackgroundBedChain(ctx) {
   comp.ratio.value = 1;
   node.connect(comp);
 
+  const makeup = ctx.createGain();
+  makeup.gain.value = 1;
+  comp.connect(makeup);
+
   const COMP_THRESH_ON = -22;
   const COMP_RATIO_ON = 2.2;
+  /** Matches offline `processBackgroundBed` makeupDb. */
+  const MAKEUP_DB_ON = 2.2;
   let mixAmount = 0;
 
   function rampAudioParam(param, to, t, ramp) {
@@ -43,11 +49,13 @@ export function createBackgroundBedChain(ctx) {
     }
     rampAudioParam(comp.threshold, COMP_THRESH_ON * m, t, ramp);
     rampAudioParam(comp.ratio, 1 + (COMP_RATIO_ON - 1) * m, t, ramp);
+    const makeupLin = m > 0 ? 10 ** (MAKEUP_DB_ON / 20) : 1;
+    rampAudioParam(makeup.gain, makeupLin, t, ramp);
   }
 
   return {
     input,
-    output: comp,
+    output: makeup,
     setMix,
     getMix: () => mixAmount,
   };

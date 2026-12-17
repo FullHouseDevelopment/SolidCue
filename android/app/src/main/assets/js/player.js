@@ -250,22 +250,26 @@ export function createPlayer() {
     if (graphFailed) return;
     try {
       if (!audioCtx) {
-        audioCtx = new AudioContext();
-        const source = audioCtx.createMediaElementSource(audio);
-        // Meter + waveform peaks always reflect the stored file (pre-FX tap).
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 2048;
-        analyser.smoothingTimeConstant = 0;
+        const ctx = new AudioContext();
+        const source = ctx.createMediaElementSource(audio);
+        const nextAnalyser = ctx.createAnalyser();
+        nextAnalyser.fftSize = 2048;
+        nextAnalyser.smoothingTimeConstant = 0;
+        const nextNorm = createNormalizeChain(ctx);
+        const nextBed = createBackgroundBedChain(ctx);
+        source.connect(nextAnalyser);
+        nextAnalyser.connect(nextNorm.input);
+        nextNorm.output.connect(nextBed.input);
+        nextBed.output.connect(ctx.destination);
+        audioCtx = ctx;
+        analyser = nextAnalyser;
         meterBuf = new Float32Array(analyser.fftSize);
-        normChain = createNormalizeChain(audioCtx);
-        backgroundBed = createBackgroundBedChain(audioCtx);
-        source.connect(analyser);
-        analyser.connect(normChain.input);
-        normChain.output.connect(backgroundBed.input);
-        backgroundBed.output.connect(audioCtx.destination);
+        normChain = nextNorm;
+        backgroundBed = nextBed;
       }
       if (audioCtx.state === "suspended") await audioCtx.resume();
-    } catch {
+    } catch (err) {
+      console.warn("SolidCue WebAudio graph unavailable; Norm/Less FX disabled.", err);
       graphFailed = true;
     }
   }
@@ -484,6 +488,10 @@ export function createPlayer() {
     liveFxState(id) {
       if (activeId !== id) return { background: false, normalize: false };
       return { background: liveBackgroundOn, normalize: liveNormOn };
+    },
+
+    liveFxReady() {
+      return Boolean(audioCtx && !graphFailed && backgroundBed && normChain);
     },
 
     seek(time) {

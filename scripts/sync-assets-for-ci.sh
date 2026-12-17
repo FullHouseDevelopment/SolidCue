@@ -11,3 +11,5 @@ cp -R "$root/js" "$assets/js"
 cp -R "$root/store/icons" "$root/icons"
 cp -R "$root/store/icons" "$assets/icons"
 cp -R "$root/fonts" "$assets/fonts"
+pip install --quiet Pillow
+python3 "$root/scripts/generate-android-launcher.py"

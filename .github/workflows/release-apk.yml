@@ -23,7 +23,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Sync web assets into Android bundle
+      - name: Sync web assets and launcher icons into Android bundle
         run: bash scripts/sync-assets-for-ci.sh
 
       - name: Build debug APK

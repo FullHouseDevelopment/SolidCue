@@ -107,6 +107,8 @@ const catalogs = {
     errorPlaylistMissing: "Playlist nicht gefunden.",
     errorAudioMissing: "Audiodatei fehlt.",
     errorAudioLoad: "Audiodatei konnte nicht geladen werden.",
+    errorFxGraph:
+      "Live-Effekt nicht aktiv (Audio-Wiedergabe). Cue stoppen und neu starten, App neu laden falls es bleibt.",
     errorDnd: "Bitte SolidCue unter „Nicht stören“ zulassen, dann zurück. Showmodus bleibt an.",
     licenseUpgrade: "Pro freischalten",
     licenseProActive: "SolidCue Pro — unbegrenzt",
@@ -225,6 +227,8 @@ const catalogs = {
     errorPlaylistMissing: "Playlist not found.",
     errorAudioMissing: "Audio file is missing.",
     errorAudioLoad: "The audio file could not be loaded.",
+    errorFxGraph:
+      "Live FX could not run (audio path). Stop and play the cue again, or reload the app if it persists.",
     errorDnd: "Allow SolidCue in Do Not Disturb, then come back. Show mode stays on.",
     licenseUpgrade: "Unlock Pro",
     licenseProActive: "SolidCue Pro — unlimited",
@@ -343,6 +347,8 @@ const catalogs = {
     errorPlaylistMissing: "Lista no encontrada.",
     errorAudioMissing: "Falta el archivo de audio.",
     errorAudioLoad: "No se pudo cargar el audio.",
+    errorFxGraph:
+      "El efecto en vivo no está activo. Detén y vuelve a reproducir el cue, o recarga la app.",
     errorDnd: "Permite SolidCue en No molestar y vuelve. El modo show sigue activo.",
     licenseUpgrade: "Desbloquear Pro",
     licenseProActive: "SolidCue Pro — ilimitado",
@@ -461,6 +467,8 @@ const catalogs = {
     errorPlaylistMissing: "Liste introuvable.",
     errorAudioMissing: "Fichier audio manquant.",
     errorAudioLoad: "Impossible de charger le fichier audio.",
+    errorFxGraph:
+      "Effet live inactif. Arrête et relance le cue, ou recharge l’app si ça continue.",
     errorDnd: "Autorise SolidCue dans Ne pas déranger, puis reviens. Le mode show reste actif.",
     licenseUpgrade: "Débloquer Pro",
     licenseProActive: "SolidCue Pro — illimité",
@@ -579,6 +587,8 @@ const catalogs = {
     errorPlaylistMissing: "Lista não encontrada.",
     errorAudioMissing: "Arquivo de áudio ausente.",
     errorAudioLoad: "Não foi possível carregar o áudio.",
+    errorFxGraph:
+      "Efeito em direto inativo. Pare e volte a tocar o cue, ou recarregue a app.",
     errorDnd: "Permita o SolidCue em Não perturbe e volte. O modo show continua ativo.",
     licenseUpgrade: "Desbloquear Pro",
     licenseProActive: "SolidCue Pro — ilimitado",
@@ -697,6 +707,8 @@ const catalogs = {
     errorPlaylistMissing: "Scaletta non trovata.",
     errorAudioMissing: "File audio mancante.",
     errorAudioLoad: "Impossibile caricare il file audio.",
+    errorFxGraph:
+      "Effetto live non attivo. Ferma e riproduci il cue, oppure ricarica l’app.",
     errorDnd: "Consenti SolidCue in Non disturbare, poi torna. La modalità show resta attiva.",
     licenseUpgrade: "Sblocca Pro",
     licenseProActive: "SolidCue Pro — illimitato",

@@ -47,6 +47,9 @@ if errorlevel 1 (
 powershell -NoProfile -File "%~dp0scripts\sync-android-assets.ps1"
 if errorlevel 1 exit /b 1
 
+call npm run android:icons
+if errorlevel 1 exit /b 1
+
 cd /d "%~dp0android"
 call gradlew.bat assembleDebug
 if errorlevel 1 (

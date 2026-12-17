@@ -422,16 +422,22 @@ export function createLocalApi(player) {
       if (player.status().currentId === id) player.setVolume(volume);
     },
 
-    liveBackground(id, on) {
+    async liveBackground(id, on) {
       const onVal = Boolean(on);
-      player.setLiveBackground(id, onVal);
-      return api.updateItem(id, { fxBackground: onVal });
+      const playing = player.status().playingId === id;
+      const applied = player.setLiveBackground(id, onVal);
+      const view = await api.updateItem(id, { fxBackground: onVal });
+      if (playing && onVal && !applied) throw codedError("errorFxGraph");
+      return view;
     },
 
-    liveNormalize(id, on) {
+    async liveNormalize(id, on) {
       const onVal = Boolean(on);
-      player.setLiveNormalize(id, onVal);
-      return api.updateItem(id, { fxNormalize: onVal });
+      const playing = player.status().playingId === id;
+      const applied = player.setLiveNormalize(id, onVal);
+      const view = await api.updateItem(id, { fxNormalize: onVal });
+      if (playing && onVal && !applied) throw codedError("errorFxGraph");
+      return view;
     },
 
     pause(id) {

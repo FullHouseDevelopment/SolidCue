@@ -21,4 +21,4 @@ After art changes: export PNGs here, run:
 scripts\sync-android-assets.ps1
 ```
 
-Android **launcher** mipmaps (`mipmap-*/ic_launcher.png`) are generated from `icon-1024.png` — re-run the resize script in repo history or `py -3` resize from 1024 to 48/72/96/144/192 when updating.
+Android **launcher** icons: `py -3 scripts/generate-android-launcher.py` or `npm run android:icons` (adaptive + mipmaps from `icon-1024.png`; `build-apk.bat` runs this automatically).

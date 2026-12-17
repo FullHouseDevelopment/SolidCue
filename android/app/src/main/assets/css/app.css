@@ -70,6 +70,8 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --radius: 16px;
   --edge-gutter: 16px;
+  /* Status / punch-hole — wide waveform maps this to the physical top via rotation. */
+  --status-gutter: 52px;
   --logo-size: 64px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -144,7 +146,7 @@ body {
 /* APK WebView applies system/cutout padding on the view; avoid double inset here. */
 .is-native-shell body {
   padding:
-    var(--edge-gutter)
+    calc(var(--edge-gutter) + var(--native-extra-top, 10px))
     8px
     var(--edge-gutter)
     var(--edge-gutter);
@@ -887,12 +889,6 @@ body {
   color: var(--on-shop);
 }
 
-.track.is-open .btn-options {
-  border-color: var(--playing-border);
-  background: linear-gradient(180deg, var(--playing-highlight) 0%, var(--playing) 45%, var(--playing-press) 100%);
-  color: var(--on-playing);
-}
-
 .remove {
   border: 1px solid #4a2830;
   background: linear-gradient(180deg, #3a252c 0%, #2a1c22 55%, #1a1014 100%);
@@ -936,9 +932,6 @@ body {
 }
 
 .btn-replace {
-  color: var(--on-shop);
-  border-color: var(--play-border);
-  background: linear-gradient(180deg, var(--play-highlight) 0%, var(--play) 45%, var(--play-press) 100%);
   white-space: nowrap;
   min-height: 44px;
   padding: 0 12px;
@@ -1824,17 +1817,16 @@ body.is-number-scrub {
   align-items: stretch;
   justify-content: stretch;
   padding: 4px;
-  padding-top: calc(52px + var(--safe-top));
+  /* Landscape: phone “top” (status / hole) is on the left edge. */
+  padding-left: calc(4px + var(--status-gutter) + var(--safe-left));
   padding-right: calc(4px + var(--safe-right));
+  padding-top: calc(4px + var(--safe-top));
   padding-bottom: calc(4px + var(--safe-bottom));
-  padding-left: calc(4px + var(--safe-left));
 }
 
 .is-native-shell .wide-view-rotate {
-  padding-top: 52px;
-  padding-right: 4px;
-  padding-bottom: 4px;
-  padding-left: 4px;
+  padding: 4px;
+  padding-left: calc(4px + var(--status-gutter));
 }
 
 @media (orientation: portrait) {
@@ -1844,12 +1836,18 @@ body.is-number-scrub {
     top: 50%;
     width: 100dvh;
     height: 100dvw;
-    padding: 4px;
     transform: translate(-50%, -50%) rotate(90deg);
+    /* After rotate(90deg), local left → physical top (status bar). */
+    padding: 4px;
+    padding-left: calc(4px + var(--status-gutter) + var(--safe-top));
+    padding-right: calc(4px + var(--safe-right));
+    padding-top: calc(4px + var(--safe-left));
+    padding-bottom: calc(4px + var(--safe-bottom));
   }
 
   .is-native-shell .wide-view-rotate {
     padding: 4px;
+    padding-left: calc(4px + var(--status-gutter));
   }
 }
 

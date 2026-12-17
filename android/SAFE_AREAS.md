@@ -25,7 +25,8 @@ SolidCue draws **edge-to-edge**; the WebView gets padding from Android **system 
 
 - [ ] Portrait: logo and status readable, nothing under punch-hole
 - [ ] Header fold + „+ Audio“ not clipped at top-right (status icons)
-- [ ] Landscape wide-view timeline: controls clear of side cutout
+- [ ] Landscape wide-view timeline: **left** gutter (`--status-gutter`) for status/cutout; portrait wide-view maps same gutter via `rotate(90deg)` (local `padding-left`)
+- [ ] Portrait main UI: extra `--native-extra-top` on APK body padding
 - [ ] Bottom last cue card above gesture bar
 - [ ] File picker / keyboard: options fields still visible (`ime` not yet padded on WebView—acceptable for v1)
 
