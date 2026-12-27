@@ -1,6 +1,6 @@
 # Google Play – SolidCue Listing
 
-> **Repo-Stand (2026-12-16):** App-Name **SolidCue: Theatre Sound Cues** · Launcher **SolidCue** · Bundle-ID bleibt `com.stageplay.app`.
+> **Zielstand (2026-12-27):** App-Name **SolidCue: Theatre Sound Cues** · Launcher **SolidCue** · Bundle-ID `dev.fullhouse.solidcue`.
 
 Copy each block into **Play Console → Main store listing** for the matching language.  
 Character limits: **App name 30** · **Short description 80** · **Full description 4000**.
@@ -8,7 +8,7 @@ Character limits: **App name 30** · **Short description 80** · **Full descript
 | Play Console | Wert |
 |--------------|------|
 | **App name** (Store, ≤30 Zeichen) | **SolidCue: Theatre Sound Cues** |
-| **Android application ID** | `com.stageplay.app` (Legacy-Bundle-ID; Launcher **SolidCue**) |
+| **Android application ID** | `dev.fullhouse.solidcue` (Launcher **SolidCue**) |
 
 Canonical Taglines & Pitch: [`promoso.md`](./promoso.md) (Abschnitt *Canonical*).
 

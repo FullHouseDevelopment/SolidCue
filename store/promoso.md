@@ -7,7 +7,7 @@
 | **Display name (Play / App Store)** | **SolidCue: Theatre Sound Cues** (≤30 Zeichen) |
 | **Kurzname (Launcher, PWA `short_name`)** | **SolidCue** |
 | **Marke / Icon** | Grünes **Q**, „SOLID“ innen, Audiowellen — `icons/icon-1024.png` |
-| **Android application ID** | `com.stageplay.app` (Legacy-Bundle-ID) |
+| **Android application ID** | `dev.fullhouse.solidcue` |
 | **DE short** | Zuverlässige Audiowiedergabe vom Handy auf die Bühne — auf den Punkt. |
 | **EN short** | Reliable audio playback from your phone to the stage — on the point. |
 | **ES short** | Reproducción de audio fiable del móvil al escenario — en el punto. |

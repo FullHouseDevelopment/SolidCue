@@ -1,5 +1,5 @@
 {
-  "appId": "com.stageplay.app",
+  "appId": "dev.fullhouse.solidcue",
   "appName": "SolidCue",
   "webDir": "www",
   "server": {

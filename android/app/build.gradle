@@ -3,10 +3,10 @@ plugins {
 }
 
 android {
-    namespace "com.stageplay.app"
+    namespace "dev.fullhouse.solidcue"
     compileSdk 36
     defaultConfig {
-        applicationId "com.stageplay.app"
+        applicationId "dev.fullhouse.solidcue"
         minSdk 26
         targetSdk 36
         versionCode 1

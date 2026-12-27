@@ -1,4 +1,4 @@
-package com.stageplay.app;
+package dev.fullhouse.solidcue;
 
 import android.app.NotificationManager;
 import android.content.Context;
