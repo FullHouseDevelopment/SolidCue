@@ -10,7 +10,7 @@
 **Pricing (canonical):** Free = 2 playlists × 6 cues · Pro lifetime **€12,99** — see [`promoso.md`](./promoso.md#monetisation-google-play).  
 **Payment/auth (external dev):** [`licensing-integration.md`](./licensing-integration.md).
 
-**Marke / Store-Name:** **SolidCue: Theatre Sound Cues** (Launcher: SolidCue) · **Android application ID:** `com.stageplay.app`
+**Marke / Store-Name:** **SolidCue: Theatre Sound Cues** (Launcher: SolidCue) · **Android application ID:** `dev.fullhouse.solidcue`
 
 App-seitig abgestimmt: `index.html` meta description, `manifest.webmanifest`, Android `android:label`, Capacitor `appName`.  
 PWA-Pfade: `./icons/*` (deployed aus `store/icons` via `scripts/sync-android-assets.ps1` / `copy-www.js`).
