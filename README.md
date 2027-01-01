@@ -32,7 +32,7 @@ That syncs the web assets, builds debug, and copies the result to `SolidCue.apk`
 
 ### Continuous integration
 
-CI runs on pull requests to `main`, pushes to `main`, and manual dispatch. The workflows use SHA-pinned [CommonWork](https://github.com/FullHouseDevelopment/CommonWork) actions and its workflow policy guard. CI checks the canonical ID, runs dependency-free Node tests, stages web assets, builds the Android debug APK, and verifies its packaged application ID. Tagged releases use the same Android build and package verification path; PR CI does not publish releases.
+CI runs on ready-for-review pull requests to `main` or `develop`, pushes to `main`, and manual dispatch. Draft pull requests skip the CommonWork guard and all build/test jobs; marking a PR ready starts CI, and converting it back to draft cancels in-progress CI. The workflows use SHA-pinned [CommonWork](https://github.com/FullHouseDevelopment/CommonWork) actions and its workflow policy guard. CI checks the canonical ID, runs dependency-free Node tests, stages web assets, builds the Android debug APK, and verifies its packaged application ID. Tagged releases use the same Android build and package verification path; PR CI does not publish releases.
 
 Run the source tests locally with Node.js 24: `npm test`. On Linux with Java 21, Python/pip, and Android SDK platform 36 and build-tools 34.0.0 installed, set `ANDROID_BUILD_TOOLS_DIR` to the build-tools directory and run `bash scripts/build-android-ci.sh`.
 
