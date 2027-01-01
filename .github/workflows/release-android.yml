@@ -1,0 +1,107 @@
+name: Android Play release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Release version (for example 1.2.2)
+        required: true
+        type: string
+      version_code:
+        description: Unused monotonically increasing Google Play version code
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-play-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_VERSION_NAME: ${{ inputs.version_name }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-node@e3f769fe445c94ff06a0f3e32852dbee71742b09
+        with:
+          node_version: '24'
+          cache: 'false'
+
+      - name: Run source tests
+        run: npm test
+
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-python@e3f769fe445c94ff06a0f3e32852dbee71742b09
+        with:
+          python_version: '3.12'
+          cache: 'false'
+
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-android-sdk@e3f769fe445c94ff06a0f3e32852dbee71742b09
+        with:
+          java_distribution: temurin
+          java_version: '21'
+          platform_version: '36'
+          build_tools_version: '34.0.0'
+
+      - name: Build and verify unsigned AAB
+        run: bash scripts/build-android-release.sh
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: unsigned-android
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: android-signing
+    env:
+      ANDROID_VERSION_NAME: ${{ inputs.version_name }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: unsigned-android
+          path: ${{ runner.temp }}/unsigned-android
+
+      - name: Sign and verify AAB
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash scripts/sign-android-bundle.sh "$RUNNER_TEMP/unsigned-android/app-release.aab" release/app-release.aab
+
+      - name: Prepare release metadata
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$ANDROID_VERSION_NAME" > release/version-name.txt
+          printf '%s\n' "$ANDROID_VERSION_CODE" > release/version-code.txt
+          printf '%s\n' "$GITHUB_SHA" > release/commit.txt
+          (cd release && sha256sum app-release.aab > SHA256SUMS)
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: android-release
+          path: release/
+          if-no-files-found: error
+          retention-days: 30

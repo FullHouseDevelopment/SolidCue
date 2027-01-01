@@ -57,3 +57,21 @@ jobs:
         env:
           ANDROID_BUILD_TOOLS_DIR: ${{ steps.android-sdk.outputs.build_tools_dir }}
         run: bash scripts/build-android-ci.sh
+
+      - name: Build and validate unsigned release AAB
+        env:
+          ANDROID_VERSION_NAME: '1.2.3'
+          ANDROID_VERSION_CODE: '123'
+        run: bash scripts/build-android-release.sh --assets-ready
+
+      - name: Exercise AAB signing with disposable CI key
+        run: |
+          set -euo pipefail
+          key="$(mktemp -d)"
+          trap 'rm -rf "$key"' EXIT
+          export ANDROID_KEYSTORE_PASSWORD=ci-test-only ANDROID_KEY_PASSWORD=ci-test-only ANDROID_KEY_ALIAS=ci-test
+          keytool -genkeypair -keystore "$key/test.p12" -storetype PKCS12 \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD \
+            -alias "$ANDROID_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=SolidCue CI'
+          export ANDROID_KEYSTORE_BASE64="$(base64 -w0 "$key/test.p12")"
+          bash scripts/sign-android-bundle.sh android/app/build/outputs/bundle/release/app-release.aab "$key/signed.aab"

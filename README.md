@@ -36,6 +36,10 @@ CI runs on pull requests to `main`, pushes to `main`, and manual dispatch. The w
 
 Run the source tests locally with Node.js 24: `npm test`. On Linux with Java 21, Python/pip, and Android SDK platform 36 and build-tools 34.0.0 installed, set `ANDROID_BUILD_TOOLS_DIR` to the build-tools directory and run `bash scripts/build-android-ci.sh`.
 
+### Google Play release
+
+Use the main-only **Android Play release** workflow for a versioned, upload-key-signed AAB. See [Android release setup and runbook](docs/android-release.md). The existing tagged APK downloads are debug-signed sideload builds, not Play releases.
+
 ### Run on a computer
 
 Python on your PATH, then double-click `start.bat`. It starts a local server at [http://127.0.0.1:8765/](http://127.0.0.1:8765/) and opens the browser.
