@@ -14,6 +14,8 @@ The app runs in a local browser and as an **Android APK**. For rehearsals and sh
 
 ### Android APK
 
+The canonical Android application ID and namespace are `dev.fullhouse.solidcue`. Older `com.stageplay.app` installations are a different Android app and cannot be upgraded in place.
+
 [**Download SolidCue.apk**](https://github.com/FullHouseDevelopment/SolidCue/releases/latest/download/SolidCue.apk) · [All releases](https://github.com/FullHouseDevelopment/SolidCue/releases/latest)
 
 1. Download the APK from the latest GitHub Release and copy it to the phone (USB, Drive, mail).
@@ -27,6 +29,12 @@ build-apk.bat
 ```
 
 That syncs the web assets, builds debug, and copies the result to `SolidCue.apk` in the project root (the file is not stored in git; each published build is attached to a [GitHub Release](https://github.com/FullHouseDevelopment/SolidCue/releases)).
+
+### Continuous integration
+
+CI runs on pull requests to `main`, pushes to `main`, and manual dispatch. The workflows use SHA-pinned [CommonWork](https://github.com/FullHouseDevelopment/CommonWork) actions and its workflow policy guard. CI checks the canonical ID, runs dependency-free Node tests, stages web assets, builds the Android debug APK, and verifies its packaged application ID. Tagged releases use the same Android build and package verification path; PR CI does not publish releases.
+
+Run the source tests locally with Node.js 24: `npm test`. On Linux with Java 21, Python/pip, and Android SDK platform 36 and build-tools 34.0.0 installed, set `ANDROID_BUILD_TOOLS_DIR` to the build-tools directory and run `bash scripts/build-android-ci.sh`.
 
 ### Run on a computer
 
@@ -63,6 +71,8 @@ Cues abspielen, ohne dass das Handy zwischendurch einschläft, klingelt oder die
 Die App läuft im Browser (lokal) und als **Android-APK**. Für die Probe ist die APK der direkte Weg: Datei aufs Gerät legen und installieren (unbekannte Quellen / Sideload erlauben).
 
 ### Android-APK
+
+Die verbindliche Android Application-ID und der Namespace lauten `dev.fullhouse.solidcue`. Ältere Installationen mit `com.stageplay.app` können nicht direkt aktualisiert werden.
 
 [**SolidCue.apk herunterladen**](https://github.com/FullHouseDevelopment/SolidCue/releases/latest/download/SolidCue.apk) · [Alle Releases](https://github.com/FullHouseDevelopment/SolidCue/releases/latest)
 

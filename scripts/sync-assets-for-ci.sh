@@ -8,8 +8,9 @@ mkdir -p "$assets"
 cp "$root/index.html" "$root/sw.js" "$root/manifest.webmanifest" "$assets/"
 cp -R "$root/css" "$assets/css"
 cp -R "$root/js" "$assets/js"
-cp -R "$root/store/icons" "$root/icons"
+mkdir -p "$root/icons"
+cp -R "$root/store/icons/." "$root/icons/"
 cp -R "$root/store/icons" "$assets/icons"
 cp -R "$root/fonts" "$assets/fonts"
-pip install --quiet Pillow
+python3 -m pip install --quiet Pillow
 python3 "$root/scripts/generate-android-launcher.py"

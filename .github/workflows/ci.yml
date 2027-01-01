@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-guard.yml@e3f769fe445c94ff06a0f3e32852dbee71742b09
+    with:
+      check_version_intent: false
+      run_actionlint: true
+
+  validate:
+    name: Tests and Android debug build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-node@e3f769fe445c94ff06a0f3e32852dbee71742b09
+        with:
+          node_version: '24'
+          cache: 'false'
+
+      - name: Test application identity and audio helpers
+        run: npm test
+
+      - name: Build web assets
+        run: npm run www
+
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-python@e3f769fe445c94ff06a0f3e32852dbee71742b09
+        with:
+          python_version: '3.12'
+          cache: 'false'
+
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-android-sdk@e3f769fe445c94ff06a0f3e32852dbee71742b09
+        id: android-sdk
+        with:
+          java_distribution: temurin
+          java_version: '21'
+          platform_version: '36'
+          build_tools_version: '34.0.0'
+
+      - name: Build and verify Android APK
+        env:
+          ANDROID_BUILD_TOOLS_DIR: ${{ steps.android-sdk.outputs.build_tools_dir }}
+        run: bash scripts/build-android-ci.sh

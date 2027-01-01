@@ -101,7 +101,7 @@ Your checkout should accept these and return the user to the app with entitlemen
 
 - App **trusts** `applyLicense` today for shipping speed; production should use **signed tokens** or **Play Billing Library** verification before calling `applyLicense`.
 - Do not embed payment secrets in this repo.
-- The intended Play application ID is `dev.fullhouse.solidcue`. Coordinate Play Console setup and backend purchase verification before release. Existing `com.stageplay.app` installs cannot receive an in-place update under the new ID; arrange data export/import if needed.
+- The canonical Android / Play application ID is `dev.fullhouse.solidcue`. Coordinate Play Console setup and backend purchase verification before release. Existing `com.stageplay.app` installs cannot receive an in-place update under the new ID; arrange data export/import if needed.
 
 ---
 
