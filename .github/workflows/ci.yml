@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  draft-ci-guard:
+    name: Draft PR guard
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: echo "CI authorized"
+
+  guard:
+    needs: draft-ci-guard
+    uses: FullHouseDevelopment/CommonWork/.github/workflows/profile-guard.yml@e3f769fe445c94ff06a0f3e32852dbee71742b09
+    with:
+      check_version_intent: false
+      run_actionlint: true
+
+  validate:
+    needs: draft-ci-guard
+    name: Tests and Android debug build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-node@e3f769fe445c94ff06a0f3e32852dbee71742b09
+        with:
+          node_version: '24'
+          cache: 'false'
+
+      - name: Test application identity and audio helpers
+        run: npm test
+
+      - name: Build web assets
+        run: npm run www
+
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-python@e3f769fe445c94ff06a0f3e32852dbee71742b09
+        with:
+          python_version: '3.12'
+          cache: 'false'
+
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-android-sdk@e3f769fe445c94ff06a0f3e32852dbee71742b09
+        id: android-sdk
+        with:
+          java_distribution: temurin
+          java_version: '21'
+          platform_version: '36'
+          build_tools_version: '34.0.0'
+
+      - name: Build and verify Android APK
+        env:
+          ANDROID_BUILD_TOOLS_DIR: ${{ steps.android-sdk.outputs.build_tools_dir }}
+        run: bash scripts/build-android-ci.sh
+
+      - name: Build and validate unsigned release AAB
+        env:
+          ANDROID_VERSION_NAME: '1.2.3'
+          ANDROID_VERSION_CODE: '123'
+        run: bash scripts/build-android-release.sh --assets-ready
+
+      - name: Exercise AAB signing with disposable CI key
+        run: |
+          set -euo pipefail
+          key="$(mktemp -d)"
+          trap 'rm -rf "$key"' EXIT
+          export ANDROID_KEYSTORE_PASSWORD=ci-test-only ANDROID_KEY_PASSWORD=ci-test-only ANDROID_KEY_ALIAS=ci-test
+          keytool -genkeypair -keystore "$key/test.p12" -storetype PKCS12 \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD \
+            -alias "$ANDROID_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=SolidCue CI'
+          ANDROID_KEYSTORE_BASE64="$(base64 -w0 "$key/test.p12")"
+          export ANDROID_KEYSTORE_BASE64
+          bash scripts/sign-android-bundle.sh android/app/build/outputs/bundle/release/app-release.aab "$key/signed.aab"

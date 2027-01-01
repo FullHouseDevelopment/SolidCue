@@ -6,44 +6,53 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-apk-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: "20"
+          persist-credentials: false
 
-      - uses: actions/setup-java@v4
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-python@e3f769fe445c94ff06a0f3e32852dbee71742b09
         with:
-          distribution: temurin
-          java-version: "21"
+          python_version: '3.12'
+          cache: 'false'
 
-      - name: Sync web assets and launcher icons into Android bundle
-        run: bash scripts/sync-assets-for-ci.sh
+      - uses: FullHouseDevelopment/CommonWork/.github/actions/setup-android-sdk@e3f769fe445c94ff06a0f3e32852dbee71742b09
+        id: android-sdk
+        with:
+          java_distribution: temurin
+          java_version: '21'
+          platform_version: '36'
+          build_tools_version: '34.0.0'
 
-      - name: Build debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+      - name: Build and verify Android APK
+        env:
+          ANDROID_BUILD_TOOLS_DIR: ${{ steps.android-sdk.outputs.build_tools_dir }}
+        run: bash scripts/build-android-ci.sh
 
       - name: Prepare release artifact
         run: cp android/app/build/outputs/apk/debug/app-debug.apk SolidCue.apk
 
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: apk
           path: SolidCue.apk
+          if-no-files-found: error
 
       - name: Publish GitHub Release (tags only)
         if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
           generate_release_notes: true
           files: SolidCue.apk
